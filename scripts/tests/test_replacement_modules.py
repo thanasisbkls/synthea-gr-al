@@ -18,6 +18,7 @@ EMPTY = ["encounter/hark_screening.json", "encounter/sdoh_hrsn.json", "homelessn
 OPIOID_ADDICTION = "opioid_addiction.json"
 OPIOID_CHRONIC = "prescribing_opioids_for_chronic_pain_and_treatment_of_oud.json"
 DIABETES = "metabolic_syndrome_disease.json"
+HYPERTENSION = "hypertension.json"
 OSTEOARTHRITIS = "osteoarthritis.json"
 EPILEPSY = "epilepsy.json"
 INJURIES = "injuries.json"
@@ -186,8 +187,21 @@ class ReplacementModulesTest(unittest.TestCase):
         self.assertGreater(shares["Eventual_Diabetes"], 0.25)
         self.assertAlmostEqual(1.0, sum(shares.values()), places=6)
 
-    def test_the_albanian_folder_only_holds_the_diabetes_copy(self):
-        self.assertEqual([DIABETES], sorted(os.listdir(ALBANIA)))
+    def test_the_albanian_folder_only_holds_the_diabetes_and_hypertension_copies(self):
+        self.assertEqual([HYPERTENSION, DIABETES], sorted(os.listdir(ALBANIA), key=[HYPERTENSION, DIABETES].index))
+
+    def test_the_albanian_hypertension_copy_only_changes_the_white_base_probabilities(self):
+        original = load(os.path.join(BUILT_IN, HYPERTENSION))
+        copy = load(os.path.join(ALBANIA, HYPERTENSION))
+        self.assertEqual(without(original, "White Male", "White Female"),
+                         without(copy, "White Male", "White Female"))
+        self.assertTrue(copy.get("remarks"))
+        # upstream still has the values we replaced, so a change there is noticed
+        self.assertEqual((0.51, 0.397), (original["states"]["White Male"]["value"],
+                                         original["states"]["White Female"]["value"]))
+        for state in ("White Male", "White Female"):
+            self.assertGreater(copy["states"][state]["value"], original["states"][state]["value"])
+            self.assertLessEqual(copy["states"][state]["value"], 1.0)
 
     def test_the_osteoarthritis_copy_only_changes_the_non_veteran_shares(self):
         original = load(os.path.join(BUILT_IN, OSTEOARTHRITIS))
