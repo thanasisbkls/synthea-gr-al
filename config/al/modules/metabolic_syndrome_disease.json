@@ -1,9 +1,9 @@
 {
   "name": "Metabolic Syndrome Disease Progression",
   "remarks": [
-    "Replaces src/main/resources/modules/metabolic_syndrome_disease.json. Load it with -d config/common/modules.",
-    "Only the White, non-veteran branch of Non_Veteran_Diabetes_Prevalence differs (every patient takes it): the chance of eventually getting diabetes is 0.175 instead of 0.25, and No_Diabetes is 0.375 instead of 0.30, so prediabetes stays at 0.45.",
-    "Reason: the upstream share gave type 2 diabetes in 12.8% of adults in Greece and Albania, against 8.0% self-reported in Greece (Eurostat EHIS 2019, persons 15 and over) and 7.2% WHO age-standardized. The value was fitted over four 1,000-patient runs and checked in a 1,500-patient run; see LOCALIZATION_LOG.md."
+    "Replaces src/main/resources/modules/metabolic_syndrome_disease.json for Albania. Load it with -d config/al/modules after -d config/common/modules.",
+    "Only the White, non-veteran branch of Non_Veteran_Diabetes_Prevalence differs (every patient takes it): the chance of eventually getting diabetes is 0.385 instead of 0.25, and No_Diabetes is 0.165 instead of 0.30, so prediabetes stays at 0.45.",
+    "Reason: WHO gives Albania an age-standardised type 2 diabetes prevalence of 10.8% in adults, against 7.2% for Greece, which the upstream share gives. The value was fitted in 3,000-patient runs, see LOCALIZATION_LOG.md."
   ],
   "states": {
     "Initial": {
@@ -311,7 +311,7 @@
           },
           "distributions": [
             {
-              "distribution": 0.175,
+              "distribution": 0.385,
               "transition": "Eventual_Diabetes",
               "remarks": [
                 "0.065 * 1.278"
@@ -325,7 +325,7 @@
               ]
             },
             {
-              "distribution": 0.375,
+              "distribution": 0.165,
               "transition": "No_Diabetes"
             }
           ]

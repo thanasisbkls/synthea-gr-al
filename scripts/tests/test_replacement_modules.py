@@ -10,6 +10,7 @@ import unittest
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 REPLACEMENTS = os.path.join(ROOT, "config", "common", "modules")
+ALBANIA = os.path.join(ROOT, "config", "al", "modules")
 BUILT_IN = os.path.join(ROOT, "src", "main", "resources", "modules")
 EMPTY = ["encounter/hark_screening.json", "encounter/sdoh_hrsn.json", "homelessness.json",
          "veteran.json", "med_rec.json", "encounter/substance_use_screening.json",
@@ -27,7 +28,7 @@ DIALYSIS = "dialysis.json"
 HEART_FAILURE = "congestive_heart_failure.json"
 DENTAL = "dental_and_oral_examination.json"
 WELLNESS = "wellness_encounters.json"
-EXPECTED = EMPTY + [OPIOID_ADDICTION, OPIOID_CHRONIC, DIABETES, OSTEOARTHRITIS, EPILEPSY,
+EXPECTED = EMPTY + [OPIOID_ADDICTION, OPIOID_CHRONIC, OSTEOARTHRITIS, EPILEPSY,
                     INJURIES, COPD, LUNG_CANCER, KIDNEY, DIALYSIS,
                     HEART_FAILURE, DENTAL, WELLNESS]
 # states of the chronic pain module that start an opioid prescription or an aberrant urine test
@@ -164,9 +165,9 @@ class ReplacementModulesTest(unittest.TestCase):
         self.assertEqual(OPIOID_ENTRIES, original_targets & OPIOID_ENTRIES)
         self.assertTrue(copy.get("remarks"))
 
-    def test_the_diabetes_copy_only_changes_the_white_branch_shares(self):
+    def test_the_albanian_diabetes_copy_only_changes_the_white_branch_shares(self):
         original = load(os.path.join(BUILT_IN, DIABETES))
-        copy = load(os.path.join(REPLACEMENTS, DIABETES))
+        copy = load(os.path.join(ALBANIA, DIABETES))
         # the rest of the module is the upstream one; the White branch is compared below
         for module in (original, copy):
             white_branch(module).clear()
@@ -178,12 +179,15 @@ class ReplacementModulesTest(unittest.TestCase):
         self.assertEqual({"Eventual_Diabetes": 0.25, "Eventual_Prediabetes": 0.45,
                           "No_Diabetes": 0.3}, upstream)
 
-    def test_the_diabetes_shares_keep_prediabetes_and_sum_to_one(self):
+    def test_the_albanian_diabetes_shares_keep_prediabetes_and_sum_to_one(self):
         shares = {d["transition"]: d["distribution"]
-                  for d in white_branch(load(os.path.join(REPLACEMENTS, DIABETES)))}
+                  for d in white_branch(load(os.path.join(ALBANIA, DIABETES)))}
         self.assertEqual(0.45, shares["Eventual_Prediabetes"])
-        self.assertLess(shares["Eventual_Diabetes"], 0.25)
+        self.assertGreater(shares["Eventual_Diabetes"], 0.25)
         self.assertAlmostEqual(1.0, sum(shares.values()), places=6)
+
+    def test_the_albanian_folder_only_holds_the_diabetes_copy(self):
+        self.assertEqual([DIABETES], sorted(os.listdir(ALBANIA)))
 
     def test_the_osteoarthritis_copy_only_changes_the_non_veteran_shares(self):
         original = load(os.path.join(BUILT_IN, OSTEOARTHRITIS))
