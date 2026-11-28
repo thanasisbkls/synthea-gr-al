@@ -33,9 +33,11 @@ HEART_FAILURE = "congestive_heart_failure.json"
 DENTAL = "dental_and_oral_examination.json"
 WELLNESS = "wellness_encounters.json"
 DEPRESSION = "veteran_mdd.json"
+REPRODUCTION = "female_reproduction.json"
 EXPECTED = EMPTY + [OPIOID_ADDICTION, OPIOID_CHRONIC, OSTEOARTHRITIS, EPILEPSY,
                     INJURIES, COPD, LUNG_CANCER, KIDNEY, DIALYSIS,
-                    HEART_FAILURE, DENTAL, WELLNESS, DEPRESSION]
+                    HEART_FAILURE, DENTAL, WELLNESS, DEPRESSION,
+                    REPRODUCTION]
 # states of the chronic pain module that start an opioid prescription or an aberrant urine test
 OPIOID_ENTRIES = {"Enter_IR/SA_Opioid_Directed_Use_1", "Enter_IR/SA_Opioid_Directed_Use_2",
                   "Enter_ER/LA_Opioid_Directed_Use", "Urine_Drug_Testing_Aberrant_Positive_1",
@@ -258,6 +260,23 @@ class ReplacementModulesTest(unittest.TestCase):
             shares[state] = parts["NV_Onset_Delay"]
         self.assertGreater(shares["NV_Female"], shares["NV_Male"])
         self.assertIn("MDD Episode", reachable(copy))
+
+    def test_the_reproduction_copy_only_scales_the_monthly_pregnancy_chances(self):
+        original = load(os.path.join(BUILT_IN, REPRODUCTION))
+        copy = load(os.path.join(REPLACEMENTS, REPRODUCTION))
+        self.assertEqual(without(original, "Contraceptive_Incidence"),
+                         without(copy, "Contraceptive_Incidence"))
+        self.assertTrue(copy.get("remarks"))
+        before = original["states"]["Contraceptive_Incidence"]["complex_transition"]
+        after = copy["states"]["Contraceptive_Incidence"]["complex_transition"]
+        self.assertEqual(len(before), len(after))
+        for old, new in zip(before, after):
+            self.assertEqual(old["condition"], new["condition"])
+            chance = {d["transition"]: d["distribution"] for d in new["distributions"]}
+            old_chance = {d["transition"]: d["distribution"] for d in old["distributions"]}
+            self.assertAlmostEqual(1.0, sum(chance.values()), places=6)
+            self.assertAlmostEqual(0.27 * old_chance["Become_Pregnant"],
+                                   chance["Become_Pregnant"], places=5)
 
     def test_the_osteoarthritis_copy_only_changes_the_non_veteran_shares(self):
         original = load(os.path.join(BUILT_IN, OSTEOARTHRITIS))
