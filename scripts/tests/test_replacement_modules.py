@@ -11,6 +11,7 @@ import unittest
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 REPLACEMENTS = os.path.join(ROOT, "config", "common", "modules")
 ALBANIA = os.path.join(ROOT, "config", "al", "modules")
+GREECE = os.path.join(ROOT, "config", "gr", "modules")
 BUILT_IN = os.path.join(ROOT, "src", "main", "resources", "modules")
 EMPTY = ["encounter/hark_screening.json", "encounter/sdoh_hrsn.json", "homelessness.json",
          "veteran.json", "med_rec.json", "encounter/substance_use_screening.json",
@@ -19,6 +20,8 @@ OPIOID_ADDICTION = "opioid_addiction.json"
 OPIOID_CHRONIC = "prescribing_opioids_for_chronic_pain_and_treatment_of_oud.json"
 DIABETES = "metabolic_syndrome_disease.json"
 HYPERTENSION = "hypertension.json"
+COLORECTAL = "colorectal_cancer.json"
+BREAST = "breast_cancer.json"
 OSTEOARTHRITIS = "osteoarthritis.json"
 EPILEPSY = "epilepsy.json"
 INJURIES = "injuries.json"
@@ -29,9 +32,10 @@ DIALYSIS = "dialysis.json"
 HEART_FAILURE = "congestive_heart_failure.json"
 DENTAL = "dental_and_oral_examination.json"
 WELLNESS = "wellness_encounters.json"
+DEPRESSION = "veteran_mdd.json"
 EXPECTED = EMPTY + [OPIOID_ADDICTION, OPIOID_CHRONIC, OSTEOARTHRITIS, EPILEPSY,
                     INJURIES, COPD, LUNG_CANCER, KIDNEY, DIALYSIS,
-                    HEART_FAILURE, DENTAL, WELLNESS]
+                    HEART_FAILURE, DENTAL, WELLNESS, DEPRESSION]
 # states of the chronic pain module that start an opioid prescription or an aberrant urine test
 OPIOID_ENTRIES = {"Enter_IR/SA_Opioid_Directed_Use_1", "Enter_IR/SA_Opioid_Directed_Use_2",
                   "Enter_ER/LA_Opioid_Directed_Use", "Urine_Drug_Testing_Aberrant_Positive_1",
@@ -187,8 +191,10 @@ class ReplacementModulesTest(unittest.TestCase):
         self.assertGreater(shares["Eventual_Diabetes"], 0.25)
         self.assertAlmostEqual(1.0, sum(shares.values()), places=6)
 
-    def test_the_albanian_folder_only_holds_the_diabetes_and_hypertension_copies(self):
-        self.assertEqual([HYPERTENSION, DIABETES], sorted(os.listdir(ALBANIA), key=[HYPERTENSION, DIABETES].index))
+    def test_the_country_folders_hold_only_the_known_copies(self):
+        self.assertEqual(sorted([HYPERTENSION, DIABETES, COLORECTAL, BREAST]),
+                         sorted(os.listdir(ALBANIA)))
+        self.assertEqual([COLORECTAL], os.listdir(GREECE))
 
     def test_the_albanian_hypertension_copy_only_changes_the_white_base_probabilities(self):
         original = load(os.path.join(BUILT_IN, HYPERTENSION))
@@ -202,6 +208,56 @@ class ReplacementModulesTest(unittest.TestCase):
         for state in ("White Male", "White Female"):
             self.assertGreater(copy["states"][state]["value"], original["states"][state]["value"])
             self.assertLessEqual(copy["states"][state]["value"], 1.0)
+
+    def test_the_colorectal_copies_only_lower_the_screening_share(self):
+        original = load(os.path.join(BUILT_IN, COLORECTAL))
+        screening = "Routine_Colonoscopy_Guard"
+        self.assertEqual(0.7, [d["distribution"] for t in
+                               original["states"]["Delay_For_Smoking_History"]["complex_transition"]
+                               for d in t["distributions"] if d["transition"] == screening][0])
+        for folder in (GREECE, ALBANIA):
+            copy = load(os.path.join(folder, COLORECTAL))
+            self.assertEqual(without(original, "Delay_For_Smoking_History"),
+                             without(copy, "Delay_For_Smoking_History"))
+            self.assertTrue(copy.get("remarks"))
+            for t in copy["states"]["Delay_For_Smoking_History"]["complex_transition"]:
+                shares = {d["transition"]: d["distribution"] for d in t["distributions"]}
+                self.assertLess(shares[screening], 0.7)
+                self.assertAlmostEqual(1.0, sum(shares.values()), places=6)
+                self.assertIn(shares["Delay_Until_Symptoms_Start"], (0.01, 0.015))
+
+    def test_the_albanian_breast_copy_only_lowers_the_white_chance(self):
+        original = load(os.path.join(BUILT_IN, BREAST))
+        copy = load(os.path.join(ALBANIA, BREAST))
+        self.assertEqual(without(original, "Female"), without(copy, "Female"))
+        self.assertTrue(copy.get("remarks"))
+        def white(module):
+            return [t for t in module["states"]["Female"]["complex_transition"]
+                    if t.get("condition", {}).get("race") == "White"][0]["distributions"]
+        self.assertEqual(0.13, [d["distribution"] for d in white(original)
+                                if d["transition"] == "Pre_breastCancer"][0])
+        shares = {d["transition"]: d["distribution"] for d in white(copy)}
+        self.assertLess(shares["Pre_breastCancer"], 0.13)
+        self.assertAlmostEqual(1.0, sum(shares.values()), places=6)
+
+    def test_the_depression_copy_only_adds_a_branch_for_non_veterans(self):
+        original = load(os.path.join(BUILT_IN, DEPRESSION))
+        copy = load(os.path.join(REPLACEMENTS, DEPRESSION))
+        added = {"NV_Female", "NV_Male", "NV_Onset_Delay"}
+        self.assertEqual(added, set(copy["states"]) - set(original["states"]))
+        self.assertEqual(without(original, "Non_Veteran"),
+                         without(copy, "Non_Veteran", *added))
+        self.assertTrue(copy.get("remarks"))
+        # upstream still sends non-veterans nowhere, so a change there is noticed
+        self.assertEqual("Terminal", original["states"]["Non_Veteran"]["direct_transition"])
+        shares = {}
+        for state in ("NV_Female", "NV_Male"):
+            parts = {d["transition"]: d["distribution"]
+                     for d in copy["states"][state]["distributed_transition"]}
+            self.assertAlmostEqual(1.0, sum(parts.values()), places=6)
+            shares[state] = parts["NV_Onset_Delay"]
+        self.assertGreater(shares["NV_Female"], shares["NV_Male"])
+        self.assertIn("MDD Episode", reachable(copy))
 
     def test_the_osteoarthritis_copy_only_changes_the_non_veteran_shares(self):
         original = load(os.path.join(BUILT_IN, OSTEOARTHRITIS))
