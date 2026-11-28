@@ -59,6 +59,8 @@ COST_COLUMNS = {
 # race: columns dropped, and the lines of the text files (the first block, before the first
 # line of dashes)
 RACE_COLUMNS = {"patients.csv": ["RACE", "ETHNICITY"]}
+# United States formats (driver's licence S99999999, passport X99999999X), no Greek or Albanian equivalent
+US_ID_COLUMNS = ["DRIVERS", "PASSPORT"]
 RACE_TEXT_LINE = re.compile(r"^(Race|Ethnicity):\s")
 
 # prefix: columns blanked (the empty value stays, the column stays)
@@ -321,6 +323,7 @@ def plan_for(filename, steps, sdoh_codes, country):
         filters.append((SDOH_ROW_FILTER[filename], sdoh_codes))
     if filename == "patients.csv":
         if "national_id" in steps:
+            drop += US_ID_COLUMNS
             computed.append(("SSN", "NATIONAL_ID", national_id_function(country)))
         if "phone" in steps:
             computed.append((None, "PHONE", lambda row: mobile_phone(country, row["Id"])))

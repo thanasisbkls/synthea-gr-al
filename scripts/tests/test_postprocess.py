@@ -14,11 +14,11 @@ import postprocess as pp  # noqa: E402
 # tiny stand-ins for the files of a run: (header, rows)
 FILES = {
     "patients.csv": (
-        ["Id", "BIRTHDATE", "SSN", "PREFIX", "FIRST", "LAST", "RACE", "ETHNICITY", "GENDER",
-         "HEALTHCARE_EXPENSES", "HEALTHCARE_COVERAGE", "INCOME"],
-        [["p1", "1950-03-09", "999-11-1111", "Mr.", "Γιώργος", "Παπαδόπουλος", "white",
+        ["Id", "BIRTHDATE", "SSN", "DRIVERS", "PASSPORT", "PREFIX", "FIRST", "LAST", "RACE",
+         "ETHNICITY", "GENDER", "HEALTHCARE_EXPENSES", "HEALTHCARE_COVERAGE", "INCOME"],
+        [["p1", "1950-03-09", "999-11-1111", "S99998856", "X12782781X", "Mr.", "Γιώργος", "Παπαδόπουλος", "white",
           "nonhispanic", "M", "1000.50", "0.00", "9000"],
-         ["p2", "1980-01-01", "999-22-2222", "Ms.", "Μαρία", "Νικολάου, Jr", "white",
+         ["p2", "1980-01-01", "999-22-2222", "S99936618", "X88985607X", "Ms.", "Μαρία", "Νικολάου, Jr", "white",
           "nonhispanic", "F", "20.00", "0.00", "7000"]]),
     "encounters.csv": (
         ["Id", "PATIENT", "ENCOUNTERCLASS", "DESCRIPTION", "BASE_ENCOUNTER_COST",
@@ -375,7 +375,7 @@ class IdentifierStepsTest(Fixture):
         self.assertNotIn("SSN", header)
         self.assertEqual(FILES["patients.csv"][0].index("SSN"), header.index("NATIONAL_ID"))
         i = header.index("NATIONAL_ID")
-        self.assertEqual(len(FILES["patients.csv"][0]), len(header))
+        self.assertEqual(len(FILES["patients.csv"][0]) - 2, len(header))  # DRIVERS and PASSPORT dropped
         self.assertTrue(rows[0][i].startswith("090350"))  # 9 March 1950, a man
         self.assertEqual("M", "M" if int(rows[0][i][9]) % 2 else "F")
         self.assertEqual("F", "M" if int(rows[1][i][9]) % 2 else "F")
@@ -401,13 +401,22 @@ class IdentifierStepsTest(Fixture):
         self.assertEqual(first, second)
 
     def test_patients_missing_a_needed_column_is_an_error(self):
-        write_csv(os.path.join(self.input, "csv", "patients.csv"), ["Id", "SSN", "GENDER"],
-                  [["p1", "999-11-1111", "M"]])
+        write_csv(os.path.join(self.input, "csv", "patients.csv"), ["Id", "SSN", "DRIVERS", "PASSPORT", "GENDER"],
+                  [["p1", "999-11-1111", "S1", "X1", "M"]])
         with self.assertRaises(KeyError):
             self.patients(["national_id"])
 
+    def test_the_us_driver_and_passport_columns_are_dropped(self):
+        write_csv(os.path.join(self.input, "csv", "patients.csv"),
+                  ["Id", "BIRTHDATE", "SSN", "DRIVERS", "PASSPORT", "GENDER"],
+                  [["p1", "1970-05-05", "999-00-0000", "S99998856", "X12782781X", "M"]])
+        header, out = self.patients(["national_id"])
+        self.assertNotIn("DRIVERS", header)
+        self.assertNotIn("PASSPORT", header)
+        self.assertIn("NATIONAL_ID", header)
+
     def test_ids_are_unique(self):
-        rows = [["p%d" % i, "1970-05-05", "999-00-0000", "Mr.", "A", "B", "white",
+        rows = [["p%d" % i, "1970-05-05", "999-00-0000", "S1", "X1", "Mr.", "A", "B", "white",
                  "nonhispanic", "M", "1", "1", "1"] for i in range(300)]
         write_csv(os.path.join(self.input, "csv", "patients.csv"), FILES["patients.csv"][0], rows)
         header, out = self.patients(["national_id"])
