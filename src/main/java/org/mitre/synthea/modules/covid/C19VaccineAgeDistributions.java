@@ -115,6 +115,11 @@ public class C19VaccineAgeDistributions {
       }
     }
 
+    /**
+     * Determines whether the specified age falls within this range.
+     * @param age Age in years
+     * @return true if the age is contained in the range
+     */
     public boolean in(int age) {
       return age >= min && age <= max;
     }

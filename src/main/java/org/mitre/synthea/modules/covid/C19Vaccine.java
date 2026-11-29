@@ -50,10 +50,8 @@ public class C19Vaccine {
 
   /**
    * Initialize the class level information on vaccination. Needed so that selectShot will work.
-   */
-  /**
-   * Set up the vaccines: those of the country file if one is configured, otherwise the United
-   * States set with its usage percentages.
+   * Sets up the vaccines of the country file if one is configured, otherwise the United States
+   * set with its usage percentages.
    */
   public static void initialize() {
     EUAs.clear();
