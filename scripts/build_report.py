@@ -508,8 +508,8 @@ def add_inline(par, text, bold=False, size=None):
         if size: r.font.size = size
 
 
-def bullet(text):
-    p = doc.add_paragraph(style="List Bullet")
+def bullet(text, level=1):
+    p = doc.add_paragraph(style="List Bullet" if level == 1 else "List Bullet 2")
     p.paragraph_format.space_after = Pt(2)
     add_inline(p, text)
 
@@ -695,6 +695,8 @@ while i < len(md):
         continue
     if line.startswith("- "):
         bullet(line[2:])
+    elif line.startswith("  - "):
+        bullet(line[4:], level=2)
     elif re.match(r"^\*\*[^*]+\*\*$", line.strip()):
         doc.add_paragraph(line.strip().strip("*"), style="Heading 3")
     elif line.strip():
