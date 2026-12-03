@@ -34,6 +34,18 @@ class RunCountryTest(unittest.TestCase):
                              [cmd[i + 1] for i, a in enumerate(cmd) if a == "-d"])
             self.assertTrue(os.path.isdir(os.path.join(ROOT, "config", cc, "modules")))
 
+    def test_state_and_city_names_ignore_accents_and_case(self):
+        self.assertEqual(["Vlorë", "Dhivër"], command("al", "-p", "1", "vlore", "Dhiver")[-2:])
+        self.assertEqual(["Ήπειρος", "Φιλιάτες"], command("gr", "-p", "1", "ΗΠΕΙΡΟΣ", "Φιλιατες")[-2:])
+
+    def test_the_state_is_added_when_missing(self):
+        self.assertEqual(["-p", "1", "Vlorë"], command("al", "-p", "1")[-3:])
+        self.assertEqual(["Vlorë", "Finiq"], command("al", "-p", "1", "finiq")[-2:])
+        self.assertEqual(["-s", "1", "-p", "100", "Ήπειρος"], command("gr", "-s", "1", "-p", "100")[-5:])
+
+    def test_option_values_are_never_taken_for_names(self):
+        self.assertEqual(["-o", "Finiq", "Vlorë"], command("al", "-o", "Finiq")[-3:])
+
     def test_an_unknown_country_fails(self):
         done = subprocess.run([SCRIPT, "us"], capture_output=True, text=True)
         self.assertEqual(2, done.returncode)
