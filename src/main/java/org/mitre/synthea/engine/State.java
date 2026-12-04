@@ -1016,6 +1016,7 @@ public abstract class State implements Cloneable, Serializable {
         } else {
           type = EncounterType.fromString(encounterClass);
         }
+        type = Telemedicine.allowedType(type);
         String specialty = ClinicianSpecialty.GENERAL_PRACTICE;
         if (this.module.specialty != null) {
           specialty = this.module.specialty;

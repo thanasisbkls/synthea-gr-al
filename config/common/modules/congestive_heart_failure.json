@@ -603,12 +603,8 @@
       },
       "distributed_transition": [
         {
-          "transition": "Daily Self-Measurement Encounter",
-          "distribution": 0.6
-        },
-        {
           "transition": "Skip daily measurement",
-          "distribution": 0.39
+          "distribution": 0.99
         },
         {
           "transition": "Potential CHF Flare",
@@ -1887,7 +1883,7 @@
     "11. CHAMP-HF Registry studies",
     "12. Get With The Guidelines–Heart Failure Registry studies",
     "",
-    "Replacement of the Synthea module: only the death chances differ. In-hospital death chance at each 12-hour check is 0.008 (was 0.03; 0.015 from the fourth admission, was 0.8). Death after discharge is 3% within 28 days and 10% within a year (was 10% and 30%). The upstream values gave 18% in-hospital and 61% one-year deaths after a first admission, against 5.1% and 23.6% in the ESC Heart Failure Long-Term Registry."
+    "Replacement of the Synthea module: only the death chances differ. In-hospital death chance at each 12-hour check is 0.008 (was 0.03; 0.015 from the fourth admission, was 0.8). Death after discharge is 3% within 28 days and 10% within a year (was 10% and 30%). The upstream values gave 18% in-hospital and 61% one-year deaths after a first admission, against 5.1% and 23.6% in the ESC Heart Failure Long-Term Registry. The daily home blood pressure check (an encounter coded as a telemedicine consultation, on 60% of days) is never reached: US home telemonitoring, not offered in the two areas. The 1% daily flare chance is unchanged."
   ],
   "gmf_version": 1
 }

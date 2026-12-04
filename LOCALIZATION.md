@@ -80,8 +80,13 @@ python3 scripts/postprocess.py --country gr      # cleaned copy in output/gr/pos
 - **Limits:** coordinates of the surgeries and health centres are village centres, not buildings; addresses, phones and bed counts are blank.
 
 ### 2.4 Payers and telemedicine
-- **What:** header-only files in `config/common/payers/`, so every patient is uninsured (Synthea's built-in `NO_INSURANCE`). `telemedicine_config.json` is left as it is.
-- **Why:** no payer data was available. Telemedicine cannot be overridden from a config; emptying `NO_INSURANCE` from its high-emergency list changed emergency encounters by only about -2% to -6% (within noise), and virtual encounters are 0.11% of all, so they are relabelled `ambulatory` in post-processing.
+- **Payers:** a payer is whoever pays for a patient's care. Synthea models US insurers (Medicare, Medicaid, private plans) from data files. No data was available to model the Greek and Albanian public insurers (EOPYY, FSDKSH) in that form, so the payer files in `config/common/payers/` are header-only: column names and no rows. With no insurers, Synthea gives every patient its built-in fallback, `NO_INSURANCE`. This label does not stop anyone from getting care, and costs are not localized.
+- **Telemedicine:** switched off with `generate.telemedicine.enabled = false` (Java, `config/common`). Patient video visits are not a regular service in the two areas. Synthea creates telemedicine in four ways, and each is now closed at the source:
+  - a rule in the Java code turns visits that modules mark as possibly remote into video visits (`virtual`): 0.4% from 2016 and 15% from April 2020. With the property off, no visit becomes virtual.
+  - the urinary tract infection module chooses between an emergency, an ambulatory and a video pathway, with shares from `telemedicine_config.json` that depend on the payer. With the property off it chooses as before 2020: for `NO_INSURANCE`, the payer of every patient here, 65% ambulatory and 35% emergency (from 2020 it was 66%, 25% and 9% video; over whole lifetimes, most of them before 2020, the emergency share of infection visits went from 35.6% to 36.5% in Greece and 35.5% to 36.0% in Albania; the US uninsured shares are kept, see section 7).
+  - the heart failure module books a "Telemedicine consultation" on 60% of days to record a home blood pressure check (US home telemonitoring). The module copy (section 3.3) never takes that step. The 1% daily chance of a flare is unchanged.
+  - encounters that a module always makes virtual (a telephone follow-up for urine test results) are recorded as ambulatory.
+- **Before:** the 100-patient samples had 36 (GR) and 38 (AL) virtual encounters, and 101 and 167 encounters described as telemedicine, video or telephone consultations. Post-processing only relabelled the class, so those descriptions stayed. After (the same samples regenerated, `-s 2026 -cs 5 -r 20261120 -p 100`): no virtual encounter and no telemedicine, video or telephone text in any CSV. A larger before-and-after comparison (3,000 living patients plus the dead per country, `-s 404 -cs 5 -r 20261120`) changed only what was expected: virtual encounters 0.34 (GR) and 0.35 (AL) per patient to 0, the daily heart failure encounters (5.7 and 5.9 per patient) and their blood pressure readings gone, so ambulatory visits fell 7% and 8%. Deaths by age, condition prevalence, medications and all other record types showed no change beyond chance. The post-processing step that relabelled them was removed; `postprocess.py` warns if a run has virtual encounters (a run made without the country files).
 
 ### 2.5 Social determinants (SDoH)
 - **What:** `config/<cc>/geography/sdoh.csv` has one row per country with all five probabilities 0. The PRAPARE questionnaire and the SDoH findings are removed at the source by an empty replacement of `encounter/sdoh_hrsn` (section 3.1).
@@ -157,7 +162,7 @@ Decided with the user: empty or reduce them rather than rescale their US rates.
 | `lung_cancer` | onset age uniform 45 to 65 | onset age drawn in proportion to Greek lung cancer deaths by band; 80% continue | lung deaths 22 against 28 expected |
 | `chronic_kidney_disease` | stage 4 to end-stage 1% a month | 0.003 a month | end-stage 301 per million adults a year (target about 300) |
 | `dialysis` | sessions every 3 days from CKD stage 4; tripled encounters after the kidney change | starts at stage 5 | encounters per patient 188 and 237 to 150 |
-| `congestive_heart_failure` | 18% died in hospital and 61% in a year after a first admission | in-hospital death chance at each 12-hour check 0.008 (was 0.03), 0.015 from the fourth admission (was 0.8); post-discharge deaths 3% at 28 days, 10% at a year | 4.3% in hospital and 24.6% at a year (registry 5.1% and 23.6%) |
+| `congestive_heart_failure` | 18% died in hospital and 61% in a year after a first admission | in-hospital death chance at each 12-hour check 0.008 (was 0.03), 0.015 from the fourth admission (was 0.8); post-discharge deaths 3% at 28 days, 10% at a year; no daily home blood pressure encounter (US telemonitoring, see 2.4) | 4.3% in hospital and 24.6% at a year (registry 5.1% and 23.6%) |
 
 - **Sources:** [Eurostat hlth_cd_aro](https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/hlth_cd_aro?geo=EL&sex=T&unit=NR&resid=TOT_IN&time=2022) (Greek causes of death by age, 2022; the same Greek shares applied to Albania, no Albanian statistics found); epilepsy: the AAN guideline, [Harden et al., Neurology 2017](https://discovery.ucl.ac.uk/id/eprint/1555449/1/Cross_Neurology-2017-Harden-1674-80.pdf) (from the search summary); kidney: [ERA-EDTA Registry 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC6768305/) (251 per million, Greece); heart failure: ESC Heart Failure Long-Term Registry (Crespo-Leiro 2016) and ESC HF III (Lund 2026), both from search summaries.
 - **Limits:** heart failure remains the largest cause of death at 40 to 64; Greek deaths at 35 to 54 stay 1.1 to 2.2 times WHO, depending on the seed; the files cannot lower module deaths.
@@ -202,7 +207,6 @@ Reads `output/<cc>/{csv,text}` and writes `output/<cc>/postprocessed/`; never ch
 | `costs` | drops the cost columns (invented US prices); keeps `INCOME` |
 | `race` | drops `RACE`, `ETHNICITY` and the matching text lines (placeholders: every patient is `white`, `nonhispanic`) |
 | `prefix` | blanks `PREFIX` |
-| `virtual` | relabels `virtual` encounters `ambulatory` |
 | `national_id` | replaces `SSN` by `NATIONAL_ID` (AMKA in Greece, Albanian NID), and drops the US-format `DRIVERS` and `PASSPORT` columns |
 | `phone` | adds `PHONE` (mobile, `+30 69X ...` and `+355 6X ...`) |
 | `blood_type` | adds `BLOOD_TYPE` from each country's frequencies |
@@ -256,5 +260,6 @@ Diabetes and BMI were measured before the smoking refit, which does not enter ei
 - Race and ethnicity are placeholders; `INCOME` and the income thresholds use national Eurostat distributions.
 - Vaccines: no end date for a schedule entry; risk-group vaccines and priority groups are not modelled.
 - Names: low surname variety, mixed Albanian religious names, street names are surnames.
-- Synthea never loads dialysis providers; telemedicine is left as is and relabelled in post-processing; costs and FHIR are out of scope.
+- Synthea never loads dialysis providers. Costs and FHIR are out of scope.
+- Urinary tract infection visits keep Synthea's US shares for the uninsured: 35% emergency, 65% ambulatory.
 - Several benchmarks are weak: the Eurostat EHIS figures are self-reported and flagged "low reliability", and several registry and guideline figures were read only from search summaries (marked in the sources above).

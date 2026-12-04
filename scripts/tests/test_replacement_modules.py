@@ -494,7 +494,7 @@ class ReplacementModulesTest(unittest.TestCase):
     def test_the_heart_failure_copy_only_lowers_the_death_chances(self):
         original = load(os.path.join(BUILT_IN, HEART_FAILURE))
         copy = load(os.path.join(REPLACEMENTS, HEART_FAILURE))
-        changed = ["Inpatient Death decision", "Check Outcome"]
+        changed = ["Inpatient Death decision", "Check Outcome", "Maintaining CHF with Telemedicine"]
         self.assertEqual(sorted(original["states"]), sorted(copy["states"]))
         self.assertEqual(without(original, *changed), without(copy, *changed))
         self.assertTrue(copy.get("remarks"))
@@ -515,6 +515,19 @@ class ReplacementModulesTest(unittest.TestCase):
                            ("outcome", "Dead within 28 days"), ("outcome", "Dead within 1 year")):
             self.assertLess(new[key][state], old[key][state], (key, state))
             self.assertGreater(new[key][state], 0, (key, state))
+
+    def test_the_heart_failure_copy_has_no_daily_telemonitoring(self):
+        def daily(module):
+            return {d["transition"]: d["distribution"] for d in
+                    module["states"]["Maintaining CHF with Telemedicine"]["distributed_transition"]}
+        old = daily(load(os.path.join(BUILT_IN, HEART_FAILURE)))
+        new = daily(load(os.path.join(REPLACEMENTS, HEART_FAILURE)))
+        # the original sends 60% of days to a telemedicine encounter; a change upstream is noticed
+        self.assertAlmostEqual(0.6, old["Daily Self-Measurement Encounter"])
+        self.assertNotIn("Daily Self-Measurement Encounter", new)
+        self.assertEqual(old["Potential CHF Flare"], new["Potential CHF Flare"])
+        self.assertAlmostEqual(old["Skip daily measurement"] + old["Daily Self-Measurement Encounter"],
+                               new["Skip daily measurement"])
 
     def test_the_dental_copy_only_clears_the_dental_referral(self):
         module = load(os.path.join(REPLACEMENTS, DENTAL))

@@ -1,6 +1,7 @@
 package org.mitre.synthea.engine;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import java.util.HashMap;
 import java.util.List;
@@ -9,6 +10,8 @@ import java.util.Map;
 import org.junit.Before;
 import org.junit.Test;
 import org.mitre.synthea.TestHelper;
+import org.mitre.synthea.helpers.Config;
+import org.mitre.synthea.helpers.Telemedicine;
 import org.mitre.synthea.world.agents.PayerManager;
 import org.mitre.synthea.world.agents.Person;
 
@@ -124,5 +127,36 @@ public class TransitionTest {
     assertEquals(76, counts.get("Terminal1").intValue());
     assertEquals(8, counts.get("Terminal2").intValue());
     assertEquals(16, counts.get("Terminal3").intValue());
+  }
+
+  @Test
+  public void testTypeOfCareTransitionWithTelemedicineOff() throws Exception {
+    Module typeOfCareTransition = TestHelper.getFixture("virtual_medicine_transition.json");
+    Map<String, Integer> first = new HashMap<>();
+    Map<String, Integer> second = new HashMap<>();
+    try {
+      Config.set(Telemedicine.ENABLED_PROPERTY, "false");
+      for (Map<String, Integer> counts : List.of(first, second)) {
+        Person p = new Person(19L);
+        p.attributes.put(Person.BIRTHDATE, 0L);
+        p.coverage.setPlanToNoInsurance(0L);
+        p.coverage.setPlanToNoInsurance(time + 1);
+        for (int i = 0; i < 1000; i++) {
+          typeOfCareTransition.process(p, time);
+          @SuppressWarnings("unchecked")
+          List<State> history = (List<State>) p.attributes.remove("Telemedicine Module");
+          counts.merge(history.get(0).name, 1, Integer::sum);
+        }
+      }
+    } finally {
+      Config.remove(Telemedicine.ENABLED_PROPERTY);
+    }
+    // the same seed gives the same choices
+    assertEquals(first, second);
+    // Terminal2 is the telemedicine state: never chosen; the uninsured get the pre-2020
+    // high-emergency shares (65% ambulatory, 35% emergency)
+    assertEquals(null, first.get("Terminal2"));
+    int ambulatory = first.get("Terminal1");
+    assertTrue("ambulatory " + ambulatory, ambulatory > 600 && ambulatory < 700);
   }
 }

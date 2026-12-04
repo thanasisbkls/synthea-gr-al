@@ -153,6 +153,8 @@ def module_diff_recipe(name):
 # blocks: (caption, lines). Inserted at the end of the section whose heading starts with the key.
 P_GR, P_AL, P_C = "config/gr/synthea.properties", "config/al/synthea.properties", "config/common/synthea.properties"
 LC = "src/main/java/org/mitre/synthea/modules/LifecycleModule.java"
+TM = "src/main/java/org/mitre/synthea/helpers/Telemedicine.java"
+TR = "src/main/java/org/mitre/synthea/engine/Transition.java"
 INSERTS = {
     "1. Running": [
         ("compose.yaml: the jdk container every ./gradlew and ./run_synthea command runs in (Java is not installed on the host)",
@@ -201,6 +203,15 @@ INSERTS = {
     "2.4": [
         ("config/common/synthea.properties", lines_with(P_C, "generate.payers.")),
         ("config/common/payers/insurance_companies.csv (header only)", head("config/common/payers/insurance_companies.csv", 1, 8)),
+        ("config/common/synthea.properties", lines_with(P_C, "generate.telemedicine.")),
+        ("src/main/java/org/mitre/synthea/helpers/Telemedicine.java", java_block(TM, r"public static boolean isEnabled")),
+        ("src/main/java/org/mitre/synthea/helpers/Telemedicine.java", java_block(TM, r"public static boolean shouldEncounterBeVirtual")),
+        ("config/common/modules/congestive_heart_failure.json, the daily state (no telemedicine encounter)",
+         json_state("config/common/modules/congestive_heart_failure.json", "Maintaining CHF with Telemedicine")),
+        ("src/main/java/org/mitre/synthea/helpers/Telemedicine.java", java_block(TM, r"public static EncounterType allowedType")),
+        ("Other Java: engine/Transition.java, TypeOfCareTransition.follow uses the pre-2020 choice when telemedicine is off; "
+         "engine/State.java, Encounter.process passes the type through allowedType. "
+         "Tests: TelemedicineTest, TransitionTest, test_replacement_modules.py, test_postprocess.py.", None),
     ],
     "2.5": [
         ("config/gr/synthea.properties", lines_with(P_GR, "generate.geography.sdoh")),
@@ -327,12 +338,15 @@ APPENDIX_PROPS = [
     ["lifecycle.cardiovascular.mi_risk_factor / ihd_risk_factor", "1", "common", "CardiovascularDiseaseModule"],
     ["generate.biometrics.override_file", "empty", "common", "BiometricsConfig"],
     ["lifecycle.adult_weight_gain_mode (in biometrics.yml)", "yearly", "common biometrics.yml", "LifecycleModule"],
+    ["generate.telemedicine.enabled", "true", "common", "Telemedicine, Transition"],
 ]
 
 APPENDIX_FILES = [
     ["Topic", "Data and configuration", "Java and scripts", "Tests"],
     ["Settlements, population", "config/<cc>/geography/*.csv", "scripts/validate_geography.py", "validator"],
     ["Providers, payers", "config/<cc>/providers/, config/common/payers/, providers/empty.csv", "none", "validator"],
+    ["Telemedicine", "config/common/synthea.properties, config/common/modules/congestive_heart_failure.json", "Telemedicine, Transition",
+     "TelemedicineTest, TransitionTest, test_replacement_modules.py"],
     ["Names, streets, language", "names.yml, language_lookup.json", "Names, Demographics, LifecycleModule, Provider", "NamesTest, DemographicsTest"],
     ["Immunization schedule", "config/<cc>/immunization_schedule.json", "Immunizations", "ImmunizationScheduleFilesTest"],
     ["COVID vaccination", "config/<cc>/covid_vaccination.json, covid_dose_rates.csv", "C19VaccinationConfig, C19ImmunizationModule, C19Vaccine, C19VaccineAgeDistributions", "C19VaccinationConfigTest (test resources covid/test_vaccination.json, test_dose_rates.csv)"],
@@ -377,6 +391,12 @@ JAVA_CHANGES = [
      "symptom thresholds and wellness intervals from generate.encounters.* (defaults unchanged)"],
     ["world/concepts/BiometricsConfig", "loadOverride (new), lookup (new), get",
      "values from generate.biometrics.override_file before the built-in biometrics.yml"],
+    ["helpers/Telemedicine", "isEnabled (new), shouldEncounterBeVirtual",
+     "no virtual encounters when generate.telemedicine.enabled is false"],
+    ["engine/Transition", "TypeOfCareTransition.follow",
+     "the pre-telemedicine choice (ambulatory or emergency) when telemedicine is off"],
+    ["helpers/Telemedicine", "allowedType (new)", "a virtual encounter becomes ambulatory when telemedicine is off"],
+    ["engine/State", "Encounter.process", "the encounter type passes through Telemedicine.allowedType"],
 ]
 
 # ---------------------------------------------------------------- consistency checks
@@ -607,9 +627,6 @@ def page_number_footer():
             el = OxmlElement("w:fldChar"); el.set(qn("w:fldCharType"), kind)
         r._r.append(el)
     r.font.size = Pt(8.5); r.font.color.rgb = GREY
-    hp = sec.header.paragraphs[0]
-    hr = hp.add_run("Localization of Synthea to Filiates (GR) and Finiq (AL)")
-    hr.font.size = Pt(8.5); hr.font.color.rgb = GREY
 
 
 # ---------------------------------------------------------------- build

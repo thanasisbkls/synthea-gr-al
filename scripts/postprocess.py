@@ -14,7 +14,6 @@ Each piece is a named step; run all of them or pick some with --steps:
            Albanian NID, generated from the country, the patient Id, the birth date and the gender
   phone    add a PHONE column to patients.csv: a mobile number in the format of the country
   blood_type  add a BLOOD_TYPE column to patients.csv, drawn from the frequencies of the country
-  virtual  relabel virtual encounters as ambulatory
   sdoh     (not a default step) drop the PRAPARE questionnaire (observation rows and the blocks in
            the text files). The simulation no longer writes it (run Synthea with
            -d config/common/modules); use this only on a run made without that option.
@@ -39,7 +38,7 @@ import sys
 
 csv.field_size_limit(10 ** 9)
 
-STEPS = ["costs", "race", "prefix", "virtual", "national_id", "phone", "blood_type"]
+STEPS = ["costs", "race", "prefix", "national_id", "phone", "blood_type"]
 OPTIONAL_STEPS = ["sdoh"]
 
 # ---- what each step touches ---------------------------------------------------------------
@@ -65,9 +64,6 @@ RACE_TEXT_LINE = re.compile(r"^(Race|Ethnicity):\s")
 
 # prefix: columns blanked (the empty value stays, the column stays)
 PREFIX_COLUMNS = {"patients.csv": ["PREFIX"]}
-
-# virtual: value changes per file and column
-VIRTUAL_MAP = {"encounters.csv": {"ENCOUNTERCLASS": {"virtual": "ambulatory"}}}
 
 # sdoh: the PRAPARE questionnaire. Its codes and titles are read from the module itself.
 SDOH_MODULE = os.path.join("encounter", "sdoh_hrsn.json")
@@ -307,6 +303,21 @@ def replacement_module_warning(input_dir, modules_dir):
     return None
 
 
+def virtual_encounter_warning(input_dir):
+    """A warning if the run holds virtual encounters: it was made with telemedicine on."""
+    path = os.path.join(input_dir, "csv", "encounters.csv")
+    if not os.path.exists(path):
+        return None
+    with open(path, newline="", encoding="utf-8") as f:
+        reader = csv.reader(f)
+        column = next(reader).index("ENCOUNTERCLASS")
+        found = sum(1 for row in reader if row[column] == "virtual")
+    if found:
+        return ("%d virtual encounters found: the run seems to have been made without "
+                "generate.telemedicine.enabled = false (rerun it with the country files)" % found)
+    return None
+
+
 # ---- run ----------------------------------------------------------------------------------
 
 def plan_for(filename, steps, sdoh_codes, country):
@@ -317,8 +328,6 @@ def plan_for(filename, steps, sdoh_codes, country):
         drop += RACE_COLUMNS.get(filename, [])
     if "prefix" in steps:
         blank += PREFIX_COLUMNS.get(filename, [])
-    if "virtual" in steps:
-        value_map.update(VIRTUAL_MAP.get(filename, {}))
     if "sdoh" in steps and filename in SDOH_ROW_FILTER:
         filters.append((SDOH_ROW_FILTER[filename], sdoh_codes))
     if filename == "patients.csv":
@@ -371,6 +380,9 @@ def run(input_dir, output_dir, steps, modules_dir, country="gr"):
         warning = replacement_module_warning(input_dir, modules_dir)
         if warning:
             summary["warnings"].append(warning)
+    warning = virtual_encounter_warning(input_dir)
+    if warning:
+        summary["warnings"].append(warning)
     return summary
 
 

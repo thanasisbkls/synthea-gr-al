@@ -23,7 +23,7 @@ FILES = {
     "encounters.csv": (
         ["Id", "PATIENT", "ENCOUNTERCLASS", "DESCRIPTION", "BASE_ENCOUNTER_COST",
          "TOTAL_CLAIM_COST", "PAYER_COVERAGE"],
-        [["e1", "p1", "virtual", "virtual visit of a patient", "75.00", "75.00", "0.00"],
+        [["e1", "p1", "ambulatory", "follow-up visit", "75.00", "75.00", "0.00"],
          ["e2", "p1", "ambulatory", "check up", "75.00", "75.00", "0.00"],
          ["e3", "p2", "wellness", 'say "hi"', "10", "10", "0"]]),
     "medications.csv": (
@@ -177,15 +177,6 @@ class PostprocessTest(Fixture):
         self.assertEqual(["Γιώργος", "Μαρία"], [r[header.index("FIRST")] for r in rows])
         self.assertEqual(FILES["patients.csv"][0], header)
 
-    # ---- virtual
-    def test_virtual_encounters_become_ambulatory(self):
-        self.run_steps(["virtual"])
-        header, rows = self.out("encounters.csv")
-        i = header.index("ENCOUNTERCLASS")
-        self.assertEqual(["ambulatory", "ambulatory", "wellness"], [r[i] for r in rows])
-        # the word in another column is not changed
-        self.assertEqual("virtual visit of a patient", rows[0][header.index("DESCRIPTION")])
-
     # ---- sdoh
     def test_prapare_observation_rows_are_dropped(self):
         summary = self.run_steps(["sdoh"])
@@ -212,7 +203,6 @@ class PostprocessTest(Fixture):
         self.assertEqual(["Id", "BIRTHDATE", "NATIONAL_ID", "PREFIX", "FIRST", "LAST", "GENDER",
                           "INCOME", "PHONE", "BLOOD_TYPE"], header)
         self.assertEqual("", rows[0][3])
-        self.assertEqual("ambulatory", self.out("encounters.csv")[1][0][2])
 
     def test_sdoh_is_not_a_default_step_but_can_be_selected(self):
         self.assertNotIn("sdoh", pp.STEPS)
@@ -234,6 +224,16 @@ class PostprocessTest(Fixture):
         write_csv(os.path.join(self.input, "csv", "observations.csv"), header,
                   [r for r in rows if r[2] not in ("93025-5", "56051-6", "71802-3")])
         self.assertEqual([], self.run_steps(pp.STEPS)["warnings"])
+
+    def test_warning_when_the_run_has_virtual_encounters(self):
+        self.assertNotIn("virtual", pp.STEPS + pp.OPTIONAL_STEPS)
+        header, rows = FILES["encounters.csv"]
+        write_csv(os.path.join(self.input, "csv", "encounters.csv"), header,
+                  [["e9", "p1", "virtual", "video visit", "1", "1", "0"]] + rows)
+        warnings = self.run_steps(pp.STEPS + ["sdoh"])["warnings"]
+        self.assertEqual(1, len(warnings))
+        self.assertIn("1 virtual encounters", warnings[0])
+        self.assertIn("generate.telemedicine.enabled", warnings[0])
 
     def test_unselected_steps_do_nothing(self):
         self.run_steps(["costs"])

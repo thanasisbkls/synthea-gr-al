@@ -13,6 +13,7 @@ import org.apache.commons.lang3.Range;
 import org.apache.commons.math3.distribution.EnumeratedDistribution;
 import org.mitre.synthea.helpers.Config;
 import org.mitre.synthea.helpers.SimpleCSV;
+import org.mitre.synthea.helpers.Telemedicine;
 import org.mitre.synthea.helpers.Utilities;
 import org.mitre.synthea.world.agents.PayerManager;
 import org.mitre.synthea.world.agents.Person;
@@ -181,7 +182,8 @@ public abstract class Transition implements Serializable {
       } else {
         insuranceName = PayerManager.NO_INSURANCE;
       }
-      if (time < config.getTelemedicineStartTime()) {
+      // with telemedicine switched off, the choice is always the one made before it existed
+      if (!Telemedicine.isEnabled() || time < config.getTelemedicineStartTime()) {
         if (config.getHighEmergencyUseInsuranceNames().contains(insuranceName)) {
           EnumeratedDistribution<String> preHigh = config.getPreTelemedHighEmergency();
           synchronized (preHigh) {

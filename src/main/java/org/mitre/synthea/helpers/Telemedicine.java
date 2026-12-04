@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 
 import org.mitre.synthea.world.agents.Person;
+import org.mitre.synthea.world.concepts.HealthRecord.EncounterType;
 
 /**
  * A place for helpers related to telemedicine.
@@ -30,16 +31,41 @@ public class Telemedicine {
    */
   public static final long TELEMEDICINE_UPTAKE_DATE = LocalDateTime.of(2020, 4, 1, 12, 0)
       .toInstant(ZoneOffset.UTC).toEpochMilli();
+  /** Property that switches telemedicine off (default on), for areas without video visits. */
+  public static final String ENABLED_PROPERTY = "generate.telemedicine.enabled";
+
+  /**
+   * Whether telemedicine is available. Read on every call, so a value given on the command line
+   * after the module folders are loaded still applies.
+   * @return false when generate.telemedicine.enabled is false
+   */
+  public static boolean isEnabled() {
+    return Config.getAsBoolean(ENABLED_PROPERTY, true);
+  }
+
+  /**
+   * The encounter type to use: a virtual encounter becomes ambulatory when telemedicine is
+   * switched off. This covers modules that set the class to virtual or mark an encounter as
+   * always telemedicine.
+   * @param type the type the module chose
+   * @return the type, or AMBULATORY instead of VIRTUAL when telemedicine is off
+   */
+  public static EncounterType allowedType(EncounterType type) {
+    if (type == EncounterType.VIRTUAL && !isEnabled()) {
+      return EncounterType.AMBULATORY;
+    }
+    return type;
+  }
 
   /**
    * Determines whether an encounter should be telemedicine, with different chances before and
-   * after the start of the COVID-19 pandemic.
+   * after the start of the COVID-19 pandemic. Never virtual when telemedicine is switched off.
    * @param person source of randomness
    * @param time current time in the simulation
    * @return true if the encounter should be virtual
    */
   public static boolean shouldEncounterBeVirtual(Person person, long time) {
-    if (time < TELEMEDICINE_START_DATE) {
+    if (!isEnabled() || time < TELEMEDICINE_START_DATE) {
       return false;
     }
     if (time < TELEMEDICINE_UPTAKE_DATE) {
