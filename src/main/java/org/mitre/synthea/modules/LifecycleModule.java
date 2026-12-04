@@ -360,9 +360,10 @@ public final class LifecycleModule extends Module {
           Boolean getsMarried = (person.rand() < 0.8);
           if (getsMarried) {
             person.attributes.put(Person.MARITAL_STATUS, "M");
-            // Greek women keep their own surname
+            // Greek and Albanian women keep their own surname
             if ("F".equals(person.attributes.get(Person.GENDER))
-                && !"greek".equals(person.attributes.get(Person.FIRST_LANGUAGE))) {
+                && !Names.keepsSurnameAtMarriage(
+                    (String) person.attributes.get(Person.FIRST_LANGUAGE))) {
               person.attributes.put(Person.NAME_PREFIX, "Mrs.");
               person.attributes.put(Person.MAIDEN_NAME, person.attributes.get(Person.LAST_NAME));
               String firstName = ((String) person.attributes.get(Person.FIRST_NAME));

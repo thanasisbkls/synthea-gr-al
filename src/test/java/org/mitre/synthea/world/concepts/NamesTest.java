@@ -1,6 +1,7 @@
 package org.mitre.synthea.world.concepts;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
@@ -86,6 +87,15 @@ public class NamesTest {
       String female = Names.fakeLastName("F", "greek", new Person(seed));
       assertEquals(Names.surnameForGender(male, "F", "greek"), female);
     }
+  }
+
+  @Test
+  public void greekAndAlbanianWomenKeepTheirSurnameAtMarriage() {
+    assertTrue(Names.keepsSurnameAtMarriage("greek"));
+    assertTrue(Names.keepsSurnameAtMarriage("albanian"));
+    assertFalse(Names.keepsSurnameAtMarriage("english"));
+    assertFalse(Names.keepsSurnameAtMarriage("spanish"));
+    assertFalse(Names.keepsSurnameAtMarriage(null));
   }
 
   @Test

@@ -365,11 +365,11 @@ JAVA_CHANGES = [
     ["Class", "Methods", "Change"],
     ["world/geography/Demographics", "configuredLanguage (new), languageFromRaceAndEthnicity",
      "the language comes from generate.geography.language when set, instead of race and ethnicity"],
-    ["world/concepts/Names", "nameBlock (new), fakeFirstName, fakeLastName, fakeLastName(gender, …) (new), surnameForGender (new), "
+    ["world/concepts/Names", "nameBlock (new), fakeFirstName, fakeLastName, fakeLastName(gender, …) (new), surnameForGender (new), keepsSurnameAtMarriage (new), "
      "greekFemaleSurname (new), moveStressForGenitive (new), fakeAddress",
      "name blocks greek and albanian; Greek female surnames; street names, types and order in the local language"],
     ["modules/LifecycleModule", "birth", "surname by gender, father's name keeps the male form, address in the local language"],
-    ["modules/LifecycleModule", "age (marriage)", "the married-name change also applies to the configured language; Greek women keep their surname"],
+    ["modules/LifecycleModule", "age (marriage)", "Greek and Albanian women keep their surname at marriage"],
     ["modules/LifecycleModule", "adultWeightGain (new), the weight update in age",
      "one weight-gain rate per person when lifecycle.adult_weight_gain_mode is person"],
     ["modules/LifecycleModule", "DeathRisks (new class), loadDeathRisks (new), likelihoodOfDeath, usYearlyRisk (the upstream table)",

@@ -108,6 +108,16 @@ public class Names {
   }
 
   /**
+   * Whether a woman keeps her own surname at marriage. Greek and Albanian women keep it;
+   * for every other language Synthea gives her a new surname and records the maiden name.
+   * @param language Origin language of the name
+   * @return true if the surname does not change at marriage.
+   */
+  public static boolean keepsSurnameAtMarriage(String language) {
+    return "greek".equalsIgnoreCase(language) || "albanian".equalsIgnoreCase(language);
+  }
+
+  /**
    * Convert a surname to the form used for a gender. Only Greek surnames change: a male surname
    * is turned into its female (genitive) form, for example Παπαδόπουλος into Παπαδοπούλου.
    * A name that already ends in -ου (Νικολάου), and any other ending not covered, is unchanged.
