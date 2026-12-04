@@ -1,5 +1,5 @@
 {
-  "description": "Albania: first-dose timing from Our World in Data (people vaccinated per day, 2021-01-10 to 2023-09-10); age order borrowed from Greece (ECDC) at the same national coverage level; uptake by age from a seroprevalence study scaled to the official 59.9%; vaccines and first-use dates from the Albanian Wikipedia table (doses arrived as weights).",
+  "description": "Albania: first-dose timing from Our World in Data (people vaccinated per day, 2021-01-10 to 2023-09-10); age order borrowed from Greece (ECDC) at the same national coverage level; uptake by age from a seroprevalence study scaled to the official 59.9%; vaccines and first-use dates from the Albanian Wikipedia table; vaccine shares from the vaccinated adults of a 2023 study in Tirana and Berat (Sulcebe et al., Infectious Diseases & Immunity 2024, doi:10.1097/ID9.0000000000000148: Pfizer 84, CoronaVac 16, AstraZeneca 2, Sputnik V 1 of 103), an assumption for the whole country (no official count by vaccine was found).",
   "dose_rates_file": "config/al/covid_dose_rates.csv",
   "eligibility": [
     {
@@ -52,31 +52,31 @@
     {
       "from": "2021-01-11",
       "share": {
-        "PFIZER": 360635
+        "PFIZER": 84
       }
     },
     {
       "from": "2021-03-13",
       "share": {
-        "PFIZER": 360635,
-        "ASTRAZENECA": 249200
+        "PFIZER": 84,
+        "ASTRAZENECA": 2
       }
     },
     {
       "from": "2021-03-26",
       "share": {
-        "PFIZER": 360635,
-        "ASTRAZENECA": 249200,
-        "SPUTNIK_V": 60000
+        "PFIZER": 84,
+        "ASTRAZENECA": 2,
+        "SPUTNIK_V": 1
       }
     },
     {
       "from": "2021-03-28",
       "share": {
-        "PFIZER": 360635,
-        "ASTRAZENECA": 249200,
-        "SPUTNIK_V": 60000,
-        "CORONAVAC": 1000000
+        "PFIZER": 84,
+        "ASTRAZENECA": 2,
+        "SPUTNIK_V": 1,
+        "CORONAVAC": 16
       }
     }
   ]
