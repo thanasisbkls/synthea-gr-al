@@ -77,7 +77,7 @@ def validate_providers(cfg, demo, zips):
                 continue
             near = (min(lats) - PROVIDER_MARGIN <= la <= max(lats) + PROVIDER_MARGIN
                     and min(lons) - PROVIDER_MARGIN <= lo <= max(lons) + PROVIDER_MARGIN)
-            if not near and 'dialysis' not in path:
+            if not near:
                 errors.append(who + ': more than %g degree from the settlements' % PROVIDER_MARGIN)
     return errors
 
