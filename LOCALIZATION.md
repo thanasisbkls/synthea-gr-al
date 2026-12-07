@@ -286,18 +286,54 @@ How common each disease is among the patients, compared with a real figure for G
   - Albanian overweight (BMI 25 and over) is below its target (section 3.5).
 
 ### 3.5 Weight and BMI
-- **What:** Java: `generate.biometrics.override_file` (`BiometricsConfig`) lets `config/common/biometrics.yml` replace keys of upstream `biometrics.yml`; `lifecycle.adult_weight_gain_mode: person` draws one yearly gain per person (uniform 0 to 1.0 kg, until age 49) instead of redrawing it every year, which made everyone converge to a similar BMI. Weight loss 0.3 to 0.6 kg a year from age 70 (upstream 60), and `start_prob: 0.0`.
-- **Why:** upstream weight management starts for 49.3% of adults with BMI 30 or more (a CDC figure) and holds them near BMI 30, capping obesity at about 12%. No Greek or Albanian figure was found, so the chance is set to 0 as a fitting choice.
-- **Result** (adults, age-standardised, BMI 25+ / 30+): Greece 63.7% / 25.8% (WHO 61.2 / 27.4); Albania 56.5% / 22.1% (WHO 62.2 / 24.1); underweight 1.8% and 1.5% (WHO 2.0 and 1.7). Full-size run of the final configuration: Greece 58.3% / 23.3%, Albania 59.6% / 24.7%, underweight 1.1% and 1.2%; accepted (section 5). Height, adult BMI at 18 to 29, children's BMI and birth weight were checked against NCD-RisC and WHO and left unchanged (Albanian men are about 3 cm too tall).
-- **Sources:** [WHO GHO](https://ghoapi.azureedge.net/api/) NCD_BMI_25A, NCD_BMI_30A, NCD_BMI_18A, NCD_BMI_PLUS1C/2C, LBW_PREVALENCE; [NCD-RisC height](https://ncdrisc.org/downloads/height/NCD_RisC_eLife_2016_height_age18_countries.csv); [CDC MMWR 2018](https://www.cdc.gov/mmwr/volumes/67/wr/mm6741a10.htm) (the upstream 49.3%, not opened). Compared, not fitted: Eurostat EHIS 2019 self-reported BMI, Greece 57.6% with 25 or more and 16.7% with 30 or more ([hlth_ehis_bm1e](https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/hlth_ehis_bm1e?geo=EL&geo=AL&lang=EN)); the measured WHO values were chosen as the target.
-- **Limits:** the same values for both countries; Albanian BMI 25+ is low because the BMI at 20 comes from US CDC tables; the age-standardisation weights are in `Synthetic Data Generation.md`.
+How heavy the adult patients are, measured by BMI (weight divided by height squared). A BMI of 25 or more counts as overweight, 30 or more as obese, and under 18.5 as underweight.
+
+- **The problem:** with Synthea's settings, obesity (BMI 30 or more) stopped at about 12% of adults, against about a quarter in Greece and Albania. There were two reasons:
+  - Synthea draws each adult's weight gain again every year, so the ups and downs cancel out and everyone ends up with a similar BMI.
+  - A weight-management programme starts for 49.3% of adults who reach BMI 30, a US figure (CDC), and holds them near BMI 30 for years.
+- **Change (Java):**
+  - A new setting, `generate.biometrics.override_file`, lets `config/common/biometrics.yml` replace single values of Synthea's `biometrics.yml`.
+  - Another new setting, `lifecycle.adult_weight_gain_mode: person`, makes each person draw one yearly weight gain (between 0 and 1 kg) and keep it until age 49. Some people now stay lean and others gain steadily, as in real life.
+  - Weight loss in old age starts at 70 instead of 60 (0.3 to 0.6 kg a year).
+  - Nobody starts the weight-management programme (`start_prob: 0.0`). No Greek or Albanian figure was found, so turning it off is a fitting choice.
+- **Result** (adults, age-standardised; overweight means BMI 25 or more, obese means 30 or more):
+
+  | | Overweight | Obese | Underweight |
+  |---|---|---|---|
+  | Greece, when fitted | 63.7% | 25.8% | 1.8% |
+  | Greece, final configuration | 58.3% | 23.3% | 1.1% |
+  | Greece, WHO | 61.2% | 27.4% | 2.0% |
+  | Albania, when fitted | 56.5% | 22.1% | 1.5% |
+  | Albania, final configuration | 59.6% | 24.7% | 1.2% |
+  | Albania, WHO | 62.2% | 24.1% | 1.7% |
+
+  The final configuration is a full-size run, accepted in section 5.
+- **Checked and left unchanged:** height, the BMI of young adults (18 to 29) and children, and birth weight were compared with NCD-RisC and WHO and are close enough. Albanian men are about 3 cm too tall.
+- **Sources:**
+  - [WHO Global Health Observatory](https://ghoapi.azureedge.net/api/): NCD_BMI_25A, NCD_BMI_30A and NCD_BMI_18A (adults), NCD_BMI_PLUS1C and NCD_BMI_PLUS2C (children), LBW_PREVALENCE (low birth weight).
+  - [NCD-RisC height](https://ncdrisc.org/downloads/height/NCD_RisC_eLife_2016_height_age18_countries.csv).
+  - [CDC MMWR 2018](https://www.cdc.gov/mmwr/volumes/67/wr/mm6741a10.htm), the source of Synthea's 49.3% (not opened).
+  - Compared but not used as the target: the Eurostat health survey (EHIS 2019), where Greeks report their own weight: 57.6% overweight and 16.7% obese ([hlth_ehis_bm1e](https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/hlth_ehis_bm1e?geo=EL&geo=AL&lang=EN)). People tend to under-report their weight, so the measured WHO figures were chosen.
+- **Limits:**
+  - Both countries use the same values.
+  - Albanian overweight is a little low, because the BMI at age 20 comes from US CDC growth tables.
+  - The standard age mix used for age-standardising is in `Synthetic Data Generation.md`.
 
 ### 3.6 Reproduction
-- **What:** `config/common/modules/female_reproduction.json`: every monthly pregnancy chance (by contraceptive type) times 0.27. The outcome shares in `pregnancy.json` are upstream (in the baseline run about 20% of pregnancies ended in a termination and 16% in a miscarriage).
-- **Why:** the full-size acceptance run showed about 5 pregnancies per woman. In a Greek run (`-s 4040`, living women 50 and over) they had 6.9 pregnancies and about 4.7 births each (births derived: pregnancies minus terminations, miscarriages and ectopic pregnancies), against a total fertility rate of 1.26 in Greece and about 1.35 in Albania (2023).
-- **Result** (Greece, `-s 4041`; no Albanian run was made): 2.95 pregnancies, 0.55 terminations, 0.47 miscarriages and about 1.9 births per woman who has completed her reproductive years.
-- **Assumption:** the factor was chosen for these cohorts (women born before 1977), whose completed fertility the author recalls as about 1.9 to 2.0; this figure was **not verified** against Eurostat cohort data (table `demo_find`). One chance applies to all ages, so the period rate of the youngest women is expected to stay near 1.9 instead of 1.26 (not measured).
-- **Sources:** World Bank via FRED ([Greece](https://fred.stlouisfed.org/series/SPDYNTFRTINGRC), [Albania](https://fred.stlouisfed.org/series/SPDYNTFRTINALB)), with Eurostat (Greece) and Our World in Data (Albania) giving the same 2023 values (no dataset or URL was recorded for these two); INSTAT 1.21 for 2022 as reported by Euronews Albania (no URL recorded).
+How many children the simulated women have.
+
+- **The problem:** Synthea's women had far too many pregnancies. In a Greek run (`-s 4040`), women aged 50 and over had had 6.9 pregnancies and about 4.7 births each. The real figure is about 1.3 children per woman (fertility rate 2023: Greece 1.26, Albania about 1.35).
+  - Births are counted as pregnancies minus terminations, miscarriages and ectopic pregnancies.
+- **Change:** a shared copy of the module, `config/common/modules/female_reproduction.json`, multiplies every monthly chance of getting pregnant by 0.27. Synthea sets this chance by contraception type, and all types get the same factor.
+  - What happens to a pregnancy is unchanged (Synthea's `pregnancy.json`). Before the change, about 20% of pregnancies ended in a termination and 16% in a miscarriage.
+- **Result:** women who have finished their childbearing years now have about 2.95 pregnancies, 0.55 terminations, 0.47 miscarriages and about 1.9 births each (Greece, `-s 4041`). The full-size check (section 5) gave 2.93 pregnancies in Greece and 2.90 in Albania.
+- **Why 1.9 and not 1.3:** the women measured were born before 1977, and women of those generations had more children than women today. Their completed fertility is taken as about 1.9 to 2.0, but this figure was **not checked** against Eurostat's data by generation (table `demo_find`).
+- **Limits:**
+  - One factor applies at every age and in every year, so the simulation can't show fertility falling over time. Young women today are expected to have about 1.9 children instead of 1.26 (not measured).
+  - The factor was fitted on Greece and is used unchanged for Albania.
+- **Sources:**
+  - Fertility rate 2023: World Bank through FRED ([Greece](https://fred.stlouisfed.org/series/SPDYNTFRTINGRC), [Albania](https://fred.stlouisfed.org/series/SPDYNTFRTINALB)). Eurostat (Greece) and Our World in Data (Albania) give the same values (no table or link was recorded for these two).
+  - INSTAT's 1.21 for Albania in 2022, as reported by Euronews Albania (no link recorded).
 
 ## 4. Post-processing (`scripts/postprocess.py`)
 Reads `output/<cc>/{csv,text}` and writes `output/<cc>/postprocessed/`; never changes the input. Each step is named (`--steps`).
