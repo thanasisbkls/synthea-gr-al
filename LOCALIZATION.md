@@ -36,7 +36,7 @@ python3 scripts/postprocess.py --country gr      # cleaned copy in output/gr/pos
 
 - **Property order matters.** Loading the module folders (`-d`) initialises `LifecycleModule`, which reads some properties once. A property that `LifecycleModule` or `BiometricsConfig` reads when the modules load (for example `lifecycle.death_by_natural_causes` or `generate.biometrics.override_file`) is silently ignored if it comes after the first `-d` (this happened in a death-risk rerun). The wrapper puts them before `-d`.
 - **Reproducibility.** Fix `-s` (seed), `-cs` (clinician seed) and `-r` (reference time); without the last two, totals differ by about 1% between runs. Synthea [pull request 1796](https://github.com/synthetichealth/synthea/pull/1796) (open) describes another cause, the JVM time zone, which does not apply to runs in the same container.
-- **Both module folders are needed.** `config/<cc>/modules` holds the per-country copies (diabetes, hypertension and breast cancer for Albania, colorectal cancer and the lung cancer risks for both). Without them a run silently uses the upstream values.
+- **Both module folders are needed.** `config/<cc>/modules` holds the per-country copies (diabetes, hypertension and breast cancer for Albania, colorectal cancer, the lung cancer risks and leukaemia for both). Without them a run silently uses the upstream values.
 
 | Folder | Content |
 |---|---|
@@ -269,15 +269,28 @@ How common each disease is among the patients, compared with a real figure for G
 - **Breast cancer:** too common in Albania (about 1.5 times, estimated from the Greek result: the Albanian rates by age are about 0.6 of the Greek ones); Greece uses Synthea's module.
   - Change: an Albanian copy, `config/al/modules/breast_cancer.json`, with a chance of the pre-cancer stage of 0.078 (was 0.13).
   - Result: Albania 1.00 and 0.99, Greece 0.92 and 0.84. Breast cancer kills too few: 0.21 to 0.61 of the expected deaths.
-- **Leukaemia:** not changed. Greece 1.08 and 1.29, Albania about 3 times the target (2.73 and 3.08).
+- **Leukaemia:** Synthea gives adults leukaemia only at age 65 to 70. Its bone marrow transplant module (`trigger_bone_marrow_transplant`) gives 1.6% of people leukaemia at that age (a US lifetime figure) so that they can get a transplant. Children get it from a separate childhood leukaemia module (`acute_myeloid_leukemia`), at about 2 to 3 times the real childhood rates. In total Greece came out about right (1.08 and 1.29), but Albania about 3 times too high (2.73 and 3.08), and in both countries the ages were wrong.
+  - Change: each country has its own copy of both modules, in `config/<cc>/modules/`.
+  - Adults: at birth each person is given leukaemia or not, and the age at which it starts. The age is drawn so that the yearly chance at every age from 20 to 95 equals the country's rate for that 5-year age group. In total 2.3% of Greeks and 0.97% of Albanians are given it; those who die before that age never get it. The old draw at 65 to 70 is switched off. The multiple myeloma part of the module is unchanged.
+  - Children: the chance is cut to the country's rates at 0 to 19 (about 0.1% in total instead of 0.25%), and the share of cases at each age follows those rates.
+  - Result, cases by age at onset against the number the national rates give (one run for Greece, two for Albania):
+
+    | | 0 to 19 | 20 to 64 | 65 and over | Total |
+    |---|---|---|---|---|
+    | Greece | 0.80 | 0.96 | 0.94 | 0.93 |
+    | Albania, run 1 | 0.72 | 1.89 | 1.27 | 1.42 |
+    | Albania, run 2 | 0.91 | 1.18 | 1.21 | 1.13 |
+
+    With 5 to 25 cases per group, a ratio between about 0.5 and 1.5 can be chance. Counted from the simulated people's ages, the new modules should give exactly the national numbers (Greece 40.7 adult cases against 41.1, Albania 20.5 against 20.6), so the high first Albanian run is most likely chance. Breast, colorectal and lung cancer did not move. Leukaemia here causes no deaths, so the death-risk files are unchanged.
 - **Sources:**
   - [Eurostat EHIS 2019](https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/hlth_ehis_cd1e?geo=EL&lang=EN) (tables hlth_ehis_cd1e, hlth_ehis_sk1e, hlth_ehis_mh1e): a health survey where people report their own conditions. Eurostat flags it as low reliability, and it does not cover Albania.
   - WHO Global Health Observatory: [smoking M_Est_smk_curr_std](https://ghoapi.azureedge.net/api/M_Est_smk_curr_std?$filter=SpatialDim%20eq%20%27ALB%27), [diabetes NCD_DIABETES_PREVALENCE_AGESTD](https://ghoapi.azureedge.net/api/NCD_DIABETES_PREVALENCE_AGESTD), hypertension NCD_HYP_PREVALENCE_A.
   - Albanian smoking cross-check: WHO [tobacco country profile, Albania 2021](https://cdn.who.int/media/docs/default-source/country-profiles/tobacco/who_rgte_2021_albania.pdf), citing the Albania Demographic and Health Survey 2017-18 (the table could not be read; about 36% of men and 5% of women).
-  - GLOBOCAN 2024 fact sheets ([Greece](https://gco.iarc.who.int/media/globocan/factsheets/populations/300-greece-fact-sheet.pdf), [Albania](https://gco.iarc.who.int/media/globocan/factsheets/populations/8-albania-fact-sheet.pdf)): new cases 63,549 and 9,176; population 10,047,819 and 2,791,771.
+  - GLOBOCAN 2024 fact sheets ([Greece](https://gco.iarc.who.int/media/globocan/factsheets/populations/300-greece-fact-sheet.pdf), [Albania](https://gco.iarc.who.int/media/globocan/factsheets/populations/8-albania-fact-sheet.pdf)): new cases 63,549 and 9,176; population 10,047,819 and 2,791,771. The Albanian sheet gives its data sources: new cases from the national registry ("National rates applied to 2024 population"), deaths "No data" ("National incidence estimates applied to model-based M:I ratios (neighbouring country registry data)").
   - GLOBOCAN 2024 new cases, deaths and population by 5-year age group for Greece and Albania (breast, colorectum, lung, leukaemia, all cancers), read on 2026-12-07 from the data service behind IARC's [Cancer Today](https://gco.iarc.who.int/today) web page (`https://canapi.iarc.who.int/api/globocan/v3/2024/data/rate/...`; not a documented public interface). The groups 75 to 79, 80 to 84 and 85 and over are returned only as running totals and were taken as differences. The totals match the fact sheets.
 - **Limits:**
-  - Leukaemia is about 3 times too common in Albania.
+  - Leukaemia: nobody gets it after 95, and the childhood cases start on a birthday (the childhood module uses whole years).
+  - The Albanian new-case figures come from the national cancer registry, but GLOBOCAN has no Albanian death data: its Albanian death rates are modelled from neighbouring countries' registries, so the Albanian cancer death comparisons are weaker.
   - Breast cancer kills fewer women than it should (0.21 to 0.61 of the expected deaths), and colorectal cancer somewhat fewer (0.69 to 0.90): Synthea's treatment pathways, not changed.
   - The lung cancer factors make up for past smoking, which the simulation does not model.
   - Bladder, stomach, uterus and kidney cancer do not exist in Synthea. Prostate cancer exists only for veterans, so it is absent here.

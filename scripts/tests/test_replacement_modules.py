@@ -23,6 +23,8 @@ HYPERTENSION = "hypertension.json"
 COLORECTAL = "colorectal_cancer.json"
 BREAST = "breast_cancer.json"
 LUNG_RISK = "lung_cancer/lung_cancer_probabilities.json"
+LEUKAEMIA = "trigger_bone_marrow_transplant.json"
+AML = "acute_myeloid_leukemia.json"
 OSTEOARTHRITIS = "osteoarthritis.json"
 EPILEPSY = "epilepsy.json"
 INJURIES = "injuries.json"
@@ -198,9 +200,74 @@ class ReplacementModulesTest(unittest.TestCase):
         def files(folder):
             return sorted(os.path.relpath(os.path.join(d, f), folder)
                           for d, _, names in os.walk(folder) for f in names)
-        self.assertEqual(sorted([HYPERTENSION, DIABETES, COLORECTAL, BREAST, LUNG_RISK]),
+        self.assertEqual(sorted([HYPERTENSION, DIABETES, COLORECTAL, BREAST, LUNG_RISK,
+                                LEUKAEMIA, AML]),
                          files(ALBANIA))
-        self.assertEqual(sorted([COLORECTAL, LUNG_RISK]), files(GREECE))
+        self.assertEqual(sorted([COLORECTAL, LUNG_RISK, LEUKAEMIA, AML]), files(GREECE))
+
+    def test_the_leukaemia_copies_spread_the_onset_over_all_ages(self):
+        def shares(transitions):
+            return {d["transition"]: d["distribution"] for d in transitions}
+        trigger_up = load(os.path.join(BUILT_IN, LEUKAEMIA))
+        aml_up = load(os.path.join(BUILT_IN, AML))
+        # upstream still has the values we replaced, so a change there is noticed
+        self.assertEqual({"Leukemia": 0.016, "Terminal": 0.984},
+                         shares(trigger_up["states"]["Check Leukemia"]["distributed_transition"]))
+        self.assertEqual({"low": 65, "high": 70},
+                         trigger_up["states"]["Delay"]["distribution"]["parameters"])
+        self.assertEqual("Delay", trigger_up["states"]["Initial"]["direct_transition"])
+        self.assertEqual([0.002, 0.003], [shares(b["distributions"])["Cancerous"]
+                                          for b in aml_up["states"]["Initial"]["complex_transition"]])
+        for folder in (GREECE, ALBANIA):
+            trigger = load(os.path.join(folder, LEUKAEMIA))
+            states = trigger["states"]
+            self.assertTrue(trigger.get("remarks"))
+            added = [k for k in states if k not in trigger_up["states"]]
+            ages = [k for k in added if k.startswith("Leukemia_Ages_")]
+            self.assertEqual(sorted(["Leukemia_Chance", "Leukemia_Age_Choice"] + ages), sorted(added))
+            # only Initial and the myeloma check change among the upstream states
+            self.assertEqual(without(trigger_up, "Initial", "Check Multiple Myeloma"),
+                             without(trigger, "Initial", "Check Multiple Myeloma", *added))
+            self.assertEqual("Leukemia_Chance", states["Initial"]["direct_transition"])
+            chance = shares(states["Leukemia_Chance"]["distributed_transition"])
+            self.assertTrue(0 < chance["Leukemia_Age_Choice"] < 0.05)
+            self.assertAlmostEqual(1.0, sum(chance.values()), places=9)
+            # the old leukaemia draw at 65 to 70 is off: the myeloma check no longer leads to it
+            myeloma = shares(states["Check Multiple Myeloma"]["distributed_transition"])
+            self.assertEqual({"Multiple Myeloma": 0.0076, "Terminal": 0.9924}, myeloma)
+            self.assertNotIn("Check Leukemia", json.dumps({k: v for k, v in states.items()
+                                                           if k != "Check Leukemia"}))
+            # the age bands cover 20 to 95 without gaps, and the weights sum to 1
+            weights = shares(states["Leukemia_Age_Choice"]["distributed_transition"])
+            self.assertEqual(sorted(ages), sorted(weights))
+            self.assertAlmostEqual(1.0, sum(weights.values()), places=6)
+            ranges = sorted((states[k]["range"]["low"], states[k]["range"]["high"]) for k in ages)
+            self.assertEqual(20, ranges[0][0])
+            self.assertEqual(95, ranges[-1][1])
+            for (_, high), (low, _) in zip(ranges, ranges[1:]):
+                self.assertEqual(high, low)
+            for k in ages:
+                self.assertEqual("Leukemia", states[k]["direct_transition"])
+
+            aml = load(os.path.join(folder, AML))
+            self.assertTrue(aml.get("remarks"))
+            self.assertEqual(without(aml_up, "Initial", "Cancerous"),
+                             without(aml, "Initial", "Cancerous"))
+            factors = []
+            for branch_up, branch in zip(aml_up["states"]["Initial"]["complex_transition"],
+                                         aml["states"]["Initial"]["complex_transition"]):
+                self.assertEqual(branch_up["condition"], branch["condition"])
+                old, new = shares(branch_up["distributions"]), shares(branch["distributions"])
+                factors.append(new["Cancerous"] / old["Cancerous"])
+                self.assertAlmostEqual(1.0, sum(new.values()), places=9)
+            self.assertAlmostEqual(factors[0], factors[1], places=3)  # the same girl to boy ratio
+            self.assertTrue(0 < factors[0] < 1)
+            onset = shares(aml["states"]["Cancerous"]["distributed_transition"])
+            self.assertEqual(sorted(shares(aml_up["states"]["Cancerous"]["distributed_transition"])),
+                             sorted(onset))
+            self.assertAlmostEqual(1.0, sum(onset.values()), places=6)
+            self.assertEqual(0.0, onset["Delay_20"])  # adults come from the trigger copy
+            self.assertEqual(0.0, onset["Delay_21"])
 
     def test_the_lung_cancer_risk_copies_only_scale_the_probabilities(self):
         original = load(os.path.join(BUILT_IN, LUNG_RISK))

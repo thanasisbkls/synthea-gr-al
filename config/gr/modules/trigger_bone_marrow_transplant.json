@@ -1,0 +1,328 @@
+{
+  "name": "trigger_bone_marrow_transplant",
+  "remarks": [
+    "Replaces src/main/resources/modules/trigger_bone_marrow_transplant.json for Greece. Load it with -d config/gr/modules after -d config/common/modules.",
+    "Only the leukaemia route differs. Upstream gives 1.6% of people leukaemia at a uniform age of 65 to 70 (a United States lifetime figure). Here Initial goes to Leukemia_Chance: 0.02312 of people are given leukaemia at birth, at an age drawn by Leukemia_Age_Choice in proportion to band length times the GLOBOCAN 2024 Greece leukaemia rate of each age band (20 to 24 up to 80 to 84, and 85 to 95 for 85 and over), so that the yearly chance at each age equals the national rate. Everyone else goes to Delay and the unchanged multiple myeloma check, whose other branch now ends (Terminal) instead of going to Check Leukemia (kept but unreachable).",
+    "Reason: upstream put every adult leukaemia at 65 to 70; the national rates rise steadily with age from 20. Children's leukaemia comes from the acute_myeloid_leukemia copy in the same folder. See LOCALIZATION_LOG.md.",
+    "The purpose of this module is to drive bone marrow and stem cell transplants.",
+    "",
+    "Multiple myeloma is a relatively uncommon cancer. In the United States, the lifetime risk of getting multiple myeloma is 1 in 132 (0.76%).",
+    "",
+    "https://www.cancer.org/cancer/types/multiple-myeloma/about/key-statistics.html",
+    "",
+    "Approximately 1.6 percent of men and women will be diagnosed with leukemia at some point during their lifetime, based on 2017–2019 data.",
+    "",
+    "https://seer.cancer.gov/statfacts/html/leuks.html",
+    ""
+  ],
+  "states": {
+    "Initial": {
+      "type": "Initial",
+      "direct_transition": "Leukemia_Chance"
+    },
+    "Leukemia_Chance": {
+      "type": "Simple",
+      "distributed_transition": [
+        {
+          "transition": "Leukemia_Age_Choice",
+          "distribution": 0.02312
+        },
+        {
+          "transition": "Delay",
+          "distribution": 0.97688
+        }
+      ]
+    },
+    "Leukemia_Age_Choice": {
+      "type": "Simple",
+      "distributed_transition": [
+        {
+          "transition": "Leukemia_Ages_20_25",
+          "distribution": 0.005497
+        },
+        {
+          "transition": "Leukemia_Ages_25_30",
+          "distribution": 0.005135
+        },
+        {
+          "transition": "Leukemia_Ages_30_35",
+          "distribution": 0.006236
+        },
+        {
+          "transition": "Leukemia_Ages_35_40",
+          "distribution": 0.007644
+        },
+        {
+          "transition": "Leukemia_Ages_40_45",
+          "distribution": 0.010256
+        },
+        {
+          "transition": "Leukemia_Ages_45_50",
+          "distribution": 0.013794
+        },
+        {
+          "transition": "Leukemia_Ages_50_55",
+          "distribution": 0.020248
+        },
+        {
+          "transition": "Leukemia_Ages_55_60",
+          "distribution": 0.02958
+        },
+        {
+          "transition": "Leukemia_Ages_60_65",
+          "distribution": 0.04445
+        },
+        {
+          "transition": "Leukemia_Ages_65_70",
+          "distribution": 0.065116
+        },
+        {
+          "transition": "Leukemia_Ages_70_75",
+          "distribution": 0.093076
+        },
+        {
+          "transition": "Leukemia_Ages_75_80",
+          "distribution": 0.12666
+        },
+        {
+          "transition": "Leukemia_Ages_80_85",
+          "distribution": 0.16548
+        },
+        {
+          "transition": "Leukemia_Ages_85_95",
+          "distribution": 0.406828
+        }
+      ]
+    },
+    "Leukemia_Ages_20_25": {
+      "type": "Delay",
+      "range": {
+        "low": 20,
+        "high": 25,
+        "unit": "years"
+      },
+      "direct_transition": "Leukemia"
+    },
+    "Leukemia_Ages_25_30": {
+      "type": "Delay",
+      "range": {
+        "low": 25,
+        "high": 30,
+        "unit": "years"
+      },
+      "direct_transition": "Leukemia"
+    },
+    "Leukemia_Ages_30_35": {
+      "type": "Delay",
+      "range": {
+        "low": 30,
+        "high": 35,
+        "unit": "years"
+      },
+      "direct_transition": "Leukemia"
+    },
+    "Leukemia_Ages_35_40": {
+      "type": "Delay",
+      "range": {
+        "low": 35,
+        "high": 40,
+        "unit": "years"
+      },
+      "direct_transition": "Leukemia"
+    },
+    "Leukemia_Ages_40_45": {
+      "type": "Delay",
+      "range": {
+        "low": 40,
+        "high": 45,
+        "unit": "years"
+      },
+      "direct_transition": "Leukemia"
+    },
+    "Leukemia_Ages_45_50": {
+      "type": "Delay",
+      "range": {
+        "low": 45,
+        "high": 50,
+        "unit": "years"
+      },
+      "direct_transition": "Leukemia"
+    },
+    "Leukemia_Ages_50_55": {
+      "type": "Delay",
+      "range": {
+        "low": 50,
+        "high": 55,
+        "unit": "years"
+      },
+      "direct_transition": "Leukemia"
+    },
+    "Leukemia_Ages_55_60": {
+      "type": "Delay",
+      "range": {
+        "low": 55,
+        "high": 60,
+        "unit": "years"
+      },
+      "direct_transition": "Leukemia"
+    },
+    "Leukemia_Ages_60_65": {
+      "type": "Delay",
+      "range": {
+        "low": 60,
+        "high": 65,
+        "unit": "years"
+      },
+      "direct_transition": "Leukemia"
+    },
+    "Leukemia_Ages_65_70": {
+      "type": "Delay",
+      "range": {
+        "low": 65,
+        "high": 70,
+        "unit": "years"
+      },
+      "direct_transition": "Leukemia"
+    },
+    "Leukemia_Ages_70_75": {
+      "type": "Delay",
+      "range": {
+        "low": 70,
+        "high": 75,
+        "unit": "years"
+      },
+      "direct_transition": "Leukemia"
+    },
+    "Leukemia_Ages_75_80": {
+      "type": "Delay",
+      "range": {
+        "low": 75,
+        "high": 80,
+        "unit": "years"
+      },
+      "direct_transition": "Leukemia"
+    },
+    "Leukemia_Ages_80_85": {
+      "type": "Delay",
+      "range": {
+        "low": 80,
+        "high": 85,
+        "unit": "years"
+      },
+      "direct_transition": "Leukemia"
+    },
+    "Leukemia_Ages_85_95": {
+      "type": "Delay",
+      "range": {
+        "low": 85,
+        "high": 95,
+        "unit": "years"
+      },
+      "direct_transition": "Leukemia"
+    },
+    "Terminal": {
+      "type": "Terminal"
+    },
+    "Multiple Myeloma": {
+      "type": "ConditionOnset",
+      "codes": [
+        {
+          "system": "SNOMED-CT",
+          "code": "109989006",
+          "display": "Multiple myeloma (disorder)"
+        }
+      ],
+      "direct_transition": "Admission",
+      "assign_to_attribute": "trigger_reason",
+      "target_encounter": "Admission"
+    },
+    "Check Multiple Myeloma": {
+      "type": "Simple",
+      "distributed_transition": [
+        {
+          "transition": "Multiple Myeloma",
+          "distribution": 0.0076
+        },
+        {
+          "transition": "Terminal",
+          "distribution": 0.9924
+        }
+      ]
+    },
+    "Check Leukemia": {
+      "type": "Simple",
+      "distributed_transition": [
+        {
+          "transition": "Leukemia",
+          "distribution": 0.016
+        },
+        {
+          "transition": "Terminal",
+          "distribution": 0.984
+        }
+      ]
+    },
+    "Leukemia": {
+      "type": "ConditionOnset",
+      "codes": [
+        {
+          "system": "SNOMED-CT",
+          "code": "93143009",
+          "display": "Leukemia, disease (disorder)"
+        }
+      ],
+      "direct_transition": "Admission",
+      "assign_to_attribute": "trigger_reason",
+      "target_encounter": "Admission"
+    },
+    "Admission": {
+      "type": "Encounter",
+      "encounter_class": "inpatient",
+      "reason": "trigger_reason",
+      "telemedicine_possibility": "none",
+      "codes": [
+        {
+          "system": "SNOMED-CT",
+          "code": "308251003",
+          "display": "Admission to clinical oncology department (procedure)"
+        }
+      ],
+      "direct_transition": "Stem Cells"
+    },
+    "Delay": {
+      "type": "Delay",
+      "distribution": {
+        "kind": "UNIFORM",
+        "parameters": {
+          "high": 70,
+          "low": 65
+        }
+      },
+      "unit": "years",
+      "direct_transition": "Check Multiple Myeloma"
+    },
+    "Stem Cells": {
+      "type": "SetAttribute",
+      "attribute": "bone_marrow",
+      "direct_transition": "Care",
+      "value": true
+    },
+    "Care": {
+      "type": "Delay",
+      "distribution": {
+        "kind": "UNIFORM",
+        "parameters": {
+          "high": 5,
+          "low": 1
+        }
+      },
+      "unit": "days",
+      "direct_transition": "Discharge"
+    },
+    "Discharge": {
+      "type": "EncounterEnd",
+      "direct_transition": "Terminal"
+    }
+  },
+  "gmf_version": 2
+}
