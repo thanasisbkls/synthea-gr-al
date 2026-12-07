@@ -239,24 +239,24 @@ How common each disease is among the patients, compared with a real figure for G
 
 - **Heart attack and ischemic heart disease (narrowed heart arteries):** Synthea's US risk formula gave Greek adults about 3 times too many heart attacks (8.3%) and 11 times too much ischemic heart disease (33.5%).
   - Change (Java): two new settings in the shared file scale the monthly risks down, `lifecycle.cardiovascular.mi_risk_factor` 0.27 and `ihd_risk_factor` 0.045, for both countries.
-  - Result: Greece 3.1% and 2.8% when fitted, against 3.0% and 2.9% in the Eurostat health survey (EHIS 2019). With the final configuration (two 3,000-patient runs per country): Greece 3.3 to 3.5% and 3.0 to 3.4%, Albania 3.3 to 4.4% and 3.4 to 3.7%. There is no Albanian figure.
+  - Result: Greece 3.1% and 2.8% when fitted, against 3.0% and 2.9% in the Eurostat health survey (EHIS 2019). With the final configuration (two 3,000-patient runs per country): Greece 3.3 to 3.5% and 3.0 to 3.4%, Albania 3.3 to 4.4% and 3.4 to 3.7%. Full-size run (section 5): Greece 3.6% and 3.4%, Albania 3.5% and 3.6%. There is no Albanian figure.
 - **Smoking:** smokers had vanished with the veteran modules (section 3.1).
   - Change (Java): the chance of starting to smoke, `lifecycle.smoking.start_probability.male` and `.female`: Greece 0.53 and 0.42, Albania 0.47 and 0.082. The yearly chance of quitting (Synthea's own setting `lifecycle.quit_smoking.baseline`, normally 0.01): Greece 0.0003, Albania 0.0001.
   - These were fitted twice. The first values (Greece 0.64 and 0.53, Albania 0.53 and 0.11) were set before the COPD, lung cancer and heart failure fixes; once fewer smokers died early, they gave too many smokers (Greek men 33.0%, Albanian men 41.5%).
   - Target: Greece, WHO 2024 (men 34.1%, women 26.2%) scaled down to Eurostat's daily smokers (25.6%): men 28.9%, women 22.2%. Albania, WHO 2024: men 36.7%, women 6.1%.
-  - Result (two runs): Greek men 30.5% and 27.9%, women 22.3% and 20.6%; Albanian men 36.3% and 37.6%, women 5.8% and 6.0%.
+  - Result (two runs): Greek men 30.5% and 27.9%, women 22.3% and 20.6%; Albanian men 36.3% and 37.6%, women 5.8% and 6.0%. Full-size run (section 5): Greek men 27.4%, women 22.1%; Albanian men 36.3%, women 6.0%.
 - **Type 2 diabetes:** Synthea's US value fits Greece but is too low for Albania.
   - Change: Greece keeps Synthea's module (a final share of 0.25). Albania has its own copy, `config/al/modules/metabolic_syndrome_disease.json`, with 0.385 (in the branch for White patients, which every patient takes, see section 2.2).
-  - Target: WHO, age-standardised, Greece 7.2%, Albania 10.8%. Result: 7.5% and 11.3% when fitted, 6.5% and 9.8% in the full-size run, accepted (section 5).
+  - Target: WHO, age-standardised, Greece 7.2%, Albania 10.8%. Result: 7.5% and 11.3% when fitted, 6.9% and 10.3% in the full-size run, accepted (section 5).
 - **High blood pressure (hypertension):** the same situation as diabetes.
   - Change: Greece keeps Synthea's module. Albania has its own copy, `config/al/modules/hypertension.json`, with base chances for men 0.76 (was 0.51) and women 0.59 (was 0.397).
-  - Target: WHO, ages 30 to 79, Greece 31.3%, Albania 41.8%. Result: 31.9% and 42.1% when fitted, 31.6% and 41.4% in the full-size run.
+  - Target: WHO, ages 30 to 79, Greece 31.3%, Albania 41.8%. Result: 31.9% and 42.1% when fitted, 30.6% and 40.8% in the full-size run.
 - **Osteoarthritis (worn joints):** the US share was about 2 times too high.
   - Change: a shared copy, `osteoarthritis.json`, with chances 0.077 for men and 0.083 for women (were 0.21 and 0.2267).
-  - Target: Eurostat survey, Greece 5.4% (no Albanian figure). Result: Greece 6.0%, Albania 4.6%.
+  - Target: Eurostat survey, Greece 5.4% (no Albanian figure). Result: Greece 6.0%, Albania 4.6%; in the full-size run 4.6% and 5.2% (section 5).
 - **Depression:** only veterans could get it, so with no veterans nobody did.
   - Change: a shared copy, `veteran_mdd.json`, gives it to everyone else: a lifetime chance of 0.09 for women and 0.045 for men, with the first episode at a random age from 18 to 78. The rest of the module is Synthea's.
-  - Target: Eurostat survey, chronic depression in Greece 3.8% (also used for Albania). Result: chances of 0.10 and 0.05 gave 4.4% and 4.3%, so they were lowered in proportion; the full-size run then gave 3.9% in both countries (section 5).
+  - Target: Eurostat survey, chronic depression in Greece 3.8% (also used for Albania). Result: chances of 0.10 and 0.05 gave 4.4% and 4.3%, so they were lowered in proportion; the full-size run gave 3.9% in both countries; after the later lung cancer and leukaemia changes it gave 4.2% and 4.3% (section 5).
 - **How cancers are compared:** cancer depends strongly on age, and Finiq and Filiates are much older than their countries. So the simulation is compared with what the national rates would give for the same simulated people: GLOBOCAN 2024 gives the yearly new cases per 100,000 for each 5-year age group in Greece and Albania; applied to the years each simulated person spent in each age group, they give the expected number of new cases, and the result is the ratio of the simulated number to it (1.0 is exactly right). Breast cancer is counted for women only. Only new cases from 2000 to the reference date are counted, because GLOBOCAN describes today's rates (counted over whole lifetimes, colorectal cancer comes out about 1.3 because of earlier decades). The runs keep the dead (4,000 living patients plus the dead per country, `-s 1010` and `-s 1011`), so cancers that kill are counted. Cancer deaths were compared the same way with GLOBOCAN's death rates.
   - An earlier comparison set the simulated rates at the two areas' age mix against the national rate for the whole population, which is younger. That compared an older population with a younger one, so the simulation looked sicker than it was: lung cancer looked about right but was half the target in Greece. It was replaced in December 2026; the results below come from the corrected comparison.
 - **Lung cancer:** half the target in Greece (0.51 and 0.54) and about two thirds in Albania (0.69 and 0.60); lung cancer deaths were as low.
@@ -314,13 +314,13 @@ How heavy the adult patients are, measured by BMI (weight divided by height squa
   | | Overweight | Obese | Underweight |
   |---|---|---|---|
   | Greece, when fitted | 63.7% | 25.8% | 1.8% |
-  | Greece, final configuration | 58.3% | 23.3% | 1.1% |
+  | Greece, full-size run | 60.2% | 24.1% | 1.1% |
   | Greece, WHO | 61.2% | 27.4% | 2.0% |
   | Albania, when fitted | 56.5% | 22.1% | 1.5% |
-  | Albania, final configuration | 59.6% | 24.7% | 1.2% |
+  | Albania, full-size run | 59.7% | 23.5% | 1.1% |
   | Albania, WHO | 62.2% | 24.1% | 1.7% |
 
-  The final configuration is a full-size run, accepted in section 5.
+  The full-size run is the check of the final settings in section 5.
 - **Checked and left unchanged:** height, the BMI of young adults (18 to 29) and children, and birth weight were compared with NCD-RisC and WHO and are close enough. Albanian men are about 3 cm too tall.
 - **Sources:**
   - [WHO Global Health Observatory](https://ghoapi.azureedge.net/api/): NCD_BMI_25A, NCD_BMI_30A and NCD_BMI_18A (adults), NCD_BMI_PLUS1C and NCD_BMI_PLUS2C (children), LBW_PREVALENCE (low birth weight).
@@ -339,7 +339,7 @@ How many children the simulated women have.
   - Births are counted as pregnancies minus terminations, miscarriages and ectopic pregnancies.
 - **Change:** a shared copy of the module, `config/common/modules/female_reproduction.json`, multiplies every monthly chance of getting pregnant by 0.27. Synthea sets this chance by contraception type, and all types get the same factor.
   - What happens to a pregnancy is unchanged (Synthea's `pregnancy.json`). Before the change, about 20% of pregnancies ended in a termination and 16% in a miscarriage.
-- **Result:** women who have finished their childbearing years now have about 2.95 pregnancies, 0.55 terminations, 0.47 miscarriages and about 1.9 births each (Greece, `-s 4041`). The full-size check (section 5) gave 2.93 pregnancies in Greece and 2.90 in Albania.
+- **Result:** women who have finished their childbearing years now have about 2.95 pregnancies, 0.55 terminations, 0.47 miscarriages and about 1.9 births each (Greece, `-s 4041`). The full-size check (section 5) gave 2.89 pregnancies in Greece and 2.87 in Albania.
 - **Why 1.9 and not 1.3:** the women measured were born before 1977, and women of those generations had more children than women today. Their completed fertility is taken as about 1.9 to 2.0, but this figure was **not checked** against Eurostat's data by generation (table `demo_find`).
 - **Limits:**
   - One factor applies at every age and in every year, so the simulation can't show fertility falling over time. Young women today are expected to have about 1.9 children instead of 1.26 (not measured).
@@ -368,27 +368,31 @@ Values are drawn from a generator seeded on country, patient id and purpose, so 
 - **Sources of the lab-unit decision** (accessed 2026-11-25): Wikipedia [Blood sugar level](https://en.wikipedia.org/wiki/Blood_sugar_level) and [Reference ranges for blood tests](https://en.wikipedia.org/wiki/Reference_ranges_for_blood_tests) (neither names Greece or Albania); a Greek university course document with fasting glucose 70 to 110 mg/dL ([eclass.hmu.gr](https://eclass.hmu.gr/modules/document/file.php/NDS252/)); Albanian private labs with cholesterol in mg/dL ([sigal.com.al](https://sigal.com.al/shendet/checkup/paketa1.html)) and triglycerides in both units ([dpa.gov.al](https://dpa.gov.al/wp-content/uploads/2023/11/salus-total.pdf)). If reopened, the molar-form LOINC codes can be looked up in the [NLM Clinical Tables LOINC service](https://clinicaltables.nlm.nih.gov/api/loinc_items/v3/search) (for example 14749-6, `Glucose [Moles/volume]`).
 
 ## 5. Validation
-- **Tests:** 75 script tests (`python3 -m unittest discover scripts/tests`: post-processing, replacement modules against upstream, death-risk script, biometrics override, run wrapper); `scripts/validate_geography.py`; Java unit tests for names, demographics, immunization files, COVID configuration, encounter settings, biometrics, lifecycle (deaths, smoking, weight gain) and cardiovascular factors; `./gradlew test checkstyleMain checkstyleTest` built successfully at the acceptance run (Java has changed since only by Javadoc fixes in the COVID classes (`C19Vaccine.selectShot` restored, a duplicate on `C19Vaccine.initialize` merged, the age range `contains` in `C19VaccineAgeDistributions` restored), after which `checkstyleMain` was rerun; checkstyle reports three warnings, all upstream: `App.java` line length and two in `CCDAExporterTest.java`).
+- **Tests:** 78 script tests (`python3 -m unittest discover scripts/tests`: post-processing, replacement modules against upstream, death-risk script, biometrics override, run wrapper); `scripts/validate_geography.py`; Java unit tests for names, demographics, immunization files, COVID configuration, encounter settings, biometrics, lifecycle (deaths, smoking, weight gain) and cardiovascular factors; `./gradlew test checkstyleMain checkstyleTest` built successfully at the acceptance run (Java has changed since only by Javadoc fixes in the COVID classes (`C19Vaccine.selectShot` restored, a duplicate on `C19Vaccine.initialize` merged, the age range `contains` in `C19VaccineAgeDistributions` restored), after which `checkstyleMain` was rerun; checkstyle reports three warnings, all upstream: `App.java` line length and two in `CCDAExporterTest.java`).
 - **Acceptance run** (configuration before the fertility change, `-s 2026 -cs 5 -r 20261120`, living patients): Greece 6,328 patients and Albania 11,413, then post-processing. Greek names in Greek script and Albanian names in Latin; no US place strings; one payer (`NO_INSURANCE`); no dental, social-risk, homelessness or veteran findings; encounters per patient 152 (GR) and 161 (AL), measured before pregnancies were cut by more than half; vaccines follow each country's schedule. The run found the US-format driver's licence and passport columns (now dropped), the reproduction rate (section 3.6) and a suspicious Albanian age mix (checked, correct: section 2.2), and confirmed the known US care patterns and cancer gaps.
-- **Full-size check of the final configuration** (`-s 2026 -cs 5 -r 20261120`, Greece 6,328 and Albania 11,413 living patients; smoking and heart disease from the 3,000-patient runs after the smoking refit). Measured against the targets, Greece / Albania:
+- **Full-size check of the final configuration** (`-s 2026 -cs 5 -r 20261120`, Greece 6,328 and Albania 11,413 living patients, run on 2026-12-07 after the lung cancer and leukaemia changes and the last death-risk files). Measured against the targets, Greece ; Albania:
 
 | Measure | Result | Target | Decision |
 |---|---|---|---|
-| Current smokers, men / women | 27.9 to 30.5 / 20.6 to 22.3% ; 36.3 to 37.6 / 5.8 to 6.0% | 28.9 / 22.2% ; 36.7 / 6.1% | fitted (section 3.4) |
-| Heart attack, ischemic heart disease (15+) | 3.3 to 3.5%, 3.0 to 3.4% ; 3.3 to 4.4%, 3.4 to 3.7% | Greece 3.0%, 2.9% (EHIS); none for Albania | accepted: within sampling noise of a self-reported benchmark flagged low reliability |
-| Type 2 diabetes, age-standardised 20+ | 6.5% ; 9.8% | 7.2% ; 10.8% (WHO) | accepted: Greece within sampling noise; Albania 9% low, inside the uncertainty of the modelled WHO estimate |
-| BMI 25+ / 30+, age-standardised 20+ | 58.3 / 23.3% ; 59.6 / 24.7% | 61.2 / 27.4% ; 62.2 / 24.1% (WHO) | accepted: Greek obesity about 4 points low, but the same settings swing 2 to 3 points between runs, the self-reported figure is 16.7%, and BMI showed no effect on hypertension or diabetes |
-| Hypertension, age-standardised 30 to 79 | 31.6% ; 41.4% | 31.3% ; 41.8% (WHO) | fitted |
-| COPD, osteoarthritis, active depression (15+) | 2.1, 5.3, 3.9% ; 1.8, 5.0, 3.9% | 1.9, 5.4, 3.8% (EHIS, Greece) | fitted |
-| Pregnancies per woman 50 and over | 2.93 ; 2.90 | 2.95 at the fit, about 1.9 births (cohort figure unverified) | fitted (section 3.6); first Albanian measure |
-| COVID first-dose uptake by age band | within 1 to 2 points (Greece 15 to 17: 5.6 points low) ; within 1 point | configured uptake | as configured |
+| Current smokers 15+, men / women | 27.4 / 22.1% ; 36.3 / 6.0% | 28.9 / 22.2% ; 36.7 / 6.1% | fitted (section 3.4) |
+| Heart attack, ischemic heart disease (15+) | 3.6%, 3.4% ; 3.5%, 3.6% | Greece 3.0%, 2.9% (EHIS); none for Albania | accepted: about half a point above a self-reported benchmark flagged low reliability |
+| Type 2 diabetes, age-standardised 20+ | 6.9% ; 10.3% | 7.2% ; 10.8% (WHO) | accepted: both within half a point |
+| BMI 25+ / 30+, age-standardised 20+ | 60.2 / 24.1% ; 59.7 / 23.5% | 61.2 / 27.4% ; 62.2 / 24.1% (WHO) | accepted: Greek obesity about 3 points low, but the same settings swing 2 to 3 points between runs and the self-reported figure is 16.7% |
+| Hypertension, age-standardised 30 to 79 | 30.6% ; 40.8% | 31.3% ; 41.8% (WHO) | fitted |
+| COPD (15+) | 1.8% ; 1.8% | 1.9% (EHIS, Greece) | fitted |
+| Osteoarthritis (15+) | 4.6% ; 5.2% | 5.4% (EHIS, Greece) | fitted; Greece 0.8 points low in this run (6.0% when fitted) |
+| Active depression (15+) | 4.2% ; 4.3% | 3.8% (EHIS, Greece) | fitted; about half a point high in this run (3.9% in the earlier full-size run) |
+| Pregnancies per woman 50 and over | 2.89 ; 2.87 | 2.95 at the fit, about 1.9 births (cohort figure unverified) | fitted (section 3.6) |
+| COVID first-dose uptake by age band | within 2 points, except Greece 18 to 24 (2.8 low) ; within 2.2 points | configured uptake | as configured |
 
-Diabetes and BMI were measured before the smoking refit, which does not enter either model. Deaths and cancers were not checked in this run (living patients only; deaths see section 3.3).
+Also checked: every settlement, state, county and postal code; sex and age shares within one point; names and addresses in the local script and form; only `NO_INSURANCE`; only the listed providers; none of the removed US conditions; all scheduled vaccines given; encounters per patient 140 (Greece) and 148 (Albania). Some meningococcal and shingles doses come before the schedule's start year: they and the other vaccines outside the schedules (pneumococcal, tetanus booster) are given by Synthea's HIV care module to people with HIV, not by the schedule. Deaths and cancers cannot be checked in this run, because it exports living patients only: deaths see section 3.3, cancers section 3.4.
+- **Earlier full-size check** (2026-12-03, before the smoking refit, the lung cancer and leukaemia changes and the last death-risk files): smokers Greek men 33.0%, women 27.9%, Albanian 41.5% and 8.2%; COPD 2.1% and 1.8%, osteoarthritis 5.3% and 5.0%, depression 3.9% in both; diabetes 6.5% and 9.8%; hypertension 31.6% and 41.4%; BMI 25+/30+ 58.3/23.3% and 59.6/24.7%; 2.93 and 2.90 pregnancies. The differences from the check above are mainly the smoking refit and the usual variation between runs.
 - **Benchmark review before calibration** (accessed 2026-11-26): Eurostat [tps00205](https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/tps00205?geo=EL&geo=AL&lang=EN) (life expectancy 2024: Greece 81.9, Albania 80.4; the death calibration uses WHO LIFE_0000000035 for 2023, Albania 79.25), [hlth_ehis_sk1e](https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/hlth_ehis_sk1e?geo=EL&lang=EN), [hlth_ehis_bm1e](https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/hlth_ehis_bm1e?geo=EL&geo=AL&lang=EN) and [hlth_cd_aro](https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/hlth_cd_aro?geo=EL&sex=T&age=TOTAL&unit=NR&resid=TOT_IN&time=2022&lang=EN); WHO GHO WHOSIS_000001 (life expectancy), NCD_BMI_30A, NCD_BMI_25A, NCD_HYP_PREVALENCE_A and NCD_DIABETES_PREVALENCE_AGESTD ([ghoapi.azureedge.net/api](https://ghoapi.azureedge.net/api/)). The review also compared each finding with a Massachusetts run with the upstream defaults.
 
 ## 6. Corrections made along the way
 - **Dental module emptied by mistake.** Emptying it left `dental_referral` set forever, so kidney and bone-marrow transplants, aortic valve surgery and jaw treatment never finished (kidney transplants 0 against 184 in a 4,000-patient run). Fixed by a clearing module; a test now guards the set of modules that wait for it.
-- **Lung cancer "too low".** A crude comparison suggested lung cancer was 0.4 times its target; weighting to the settlement age mix showed it was about right.
+- **Cancer comparison.** Cancers were first compared with crude national rates (lung looked 0.4 times its target), then by weighting the simulated rates to the settlement age mix against the national rate for the whole population, which made the simulation look sicker than it was (lung looked about right). The final comparison applies the national rates of each 5-year age group to the same simulated people (section 3.4): lung cancer was in fact half the target in Greece and about two thirds in Albania, and was fitted.
+- **Leukaemia.** A first Albanian fit scaled the old leukaemia chance by 0.42, which matched the total but kept every adult case at 65 to 70. It was replaced by an age-by-age fit for both countries (section 3.4).
 - **Mean age at death.** The first comparison of deaths by mean age was biased low and was withdrawn; deaths are compared by age-specific rates.
 - **Ignored property.** Two death-risk reruns gave unchanged numbers because the natural-deaths flag came after `-d`; the wrapper now fixes the order.
 - **Heart failure.** In the kidney piece it was checked and left unchanged because no 5-year target existed; it was recalibrated later to the registry's in-hospital and 1-year figures.
@@ -401,14 +405,14 @@ Diabetes and BMI were measured before the smoking refit, which does not enter ei
 
 ## 7. Known limitations
 - Care patterns and drug choices follow US guidelines (hypertension, diabetes and insulin lead the prescriptions); encounter rates were never compared with Greek or Albanian utilisation.
-- Cancer: leukaemia too high; bladder, stomach, uterus and kidney cancer are not modelled, and prostate cancer exists upstream only as a veteran model (absent here).
-- Greek deaths at 35 to 54 are 1.1 to 2.2 times WHO, depending on the seed (mainly heart failure); the death-risk files only add deaths.
+- Cancer: bladder, stomach, uterus and kidney cancer are not modelled, and prostate cancer exists upstream only as a veteran model (absent here). Breast and colorectal cancer kill fewer people than they should (section 3.4).
+- Greeks aged 35 to 44 die about 1.7 times as often as WHO says (earlier checks: 1.1 to 2.2 at 35 to 54, depending on the seed; mainly heart failure); the death-risk files only add deaths.
 - Fertility is fitted to older cohorts; the period rate of young women is expected to stay near 1.9 against 1.26 (not measured); the cohort figure is unverified.
-- Depression has no remission model of its own (the upstream veteran model); prostate cancer is missing.
-- The same values are used for both countries for the heart disease factors, osteoarthritis and depression (no Albanian figure was found), and for the death-related module fixes (COPD, lung cancer, kidney disease, heart failure, epilepsy, gunshots), fitted to Greek cause-of-death and registry figures and applied to Albania unchanged, and for weight and fertility (Albanian figures exist: weight leaves Albanian BMI 25+ below target, and the fertility factor was not checked on an Albanian run).
+- Depression has no remission model of its own (the upstream veteran model).
+- The same values are used for both countries for the heart disease factors, osteoarthritis and depression (no Albanian figure was found), for the death-related module fixes (COPD, the lung cancer onset ages, kidney disease, heart failure, epilepsy, gunshots), fitted to Greek cause-of-death and registry figures and applied to Albania unchanged, and for weight and fertility (Albanian figures exist: weight leaves Albanian BMI 25+ below target, and Albanian pregnancies were measured, 2.87 per woman 50 and over, but not births). The lung cancer risks and leukaemia are fitted per country.
 - Race and ethnicity are placeholders; `INCOME` and the income thresholds use national Eurostat distributions.
 - Vaccines: no end date for a schedule entry; risk-group vaccines and priority groups are not modelled.
 - Names: low surname variety, mixed Albanian religious names, street names are surnames.
 - Synthea never loads dialysis providers. Costs and FHIR are out of scope.
 - Urinary tract infection visits keep Synthea's US shares for the uninsured: 35% emergency, 65% ambulatory.
-- Several benchmarks are weak: the Eurostat EHIS figures are self-reported and flagged "low reliability", and several registry and guideline figures were read only from search summaries (marked in the sources above).
+- Several benchmarks are weak: the Eurostat EHIS figures are self-reported and flagged "low reliability", and several registry and guideline figures were read only from search summaries (marked in the sources above). GLOBOCAN has no Albanian death data (its Albanian cancer death rates are modelled from neighbouring countries), and its figures by age group were read from the data service behind the Cancer Today page, which is not documented for public use.
