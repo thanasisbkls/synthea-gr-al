@@ -297,7 +297,9 @@ INSERTS = {
                                          "config/al/modules/colorectal_cancer.json",
                                          "config/al/modules/breast_cancer.json",
                                          "config/al/modules/hypertension.json",
-                                         "config/al/modules/metabolic_syndrome_disease.json"]),
+                                         "config/al/modules/metabolic_syndrome_disease.json",
+                                         "config/gr/modules/lung_cancer/lung_cancer_probabilities.json",
+                                         "config/al/modules/lung_cancer/lung_cancer_probabilities.json"]),
     ],
     "3.5": [
         ("config/common/synthea.properties", lines_with(P_C, "generate.biometrics")),

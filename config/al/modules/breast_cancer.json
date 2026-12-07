@@ -3,7 +3,7 @@
   "remarks": [
     "Replaces src/main/resources/modules/breast_cancer.json for Albania. Load it with -d config/al/modules after -d config/common/modules.",
     "Only the White branch of Female differs (every patient takes it): the chance of reaching the pre-cancer state is 0.078 instead of 0.13, and Terminal 0.922.",
-    "Reason: GLOBOCAN 2024 gives Albania a breast cancer incidence of about 0.6 of the Greek one at the same age mix, and the upstream value gave 1.7 times the Albanian figure. Fitted in a 4,000-patient run, see LOCALIZATION_LOG.md.",
+    "Reason: the upstream value gives Albania about 1.5 times its GLOBOCAN 2024 breast cancer incidence (estimated: Greece, which uses the upstream module, is close to its target, and the Albanian rates by age are about 0.6 of the Greek ones). Fitted in a 4,000-patient run, see LOCALIZATION_LOG.md. Rechecked in December 2026 against the GLOBOCAN 2024 national rates by 5-year age group applied to the same simulated people (new cases from 2000 to the reference date, two 4,000-patient runs with the dead): 1.00 and 0.99 of the expected number for women.",
     "The main pathway for breast_cancer. Starts from initial and goes to obtaining breast cancer, screening, diagnosis, treatments, and final followup followed by potential death. ",
     "",
     "Information was primarily sourced from:",

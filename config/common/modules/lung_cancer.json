@@ -2,7 +2,7 @@
   "name": "Lung Cancer",
   "remarks": [
     "Replaces src/main/resources/modules/lung_cancer.json. Load it with -d config/common/modules.",
-    "Only the start differs: Initial goes to a Thinning state (only 0.8 of the people continue) and then to an age drawn in proportion to the Greek lung cancer deaths by age band (Eurostat hlth_cd_aro 2022, 45 to 95), instead of the uniform age between 45 and 65 of upstream (Ages_45_65, kept but unreachable). The lung cancer probabilities and the whole care and death pathway are the upstream ones.",
+    "Only the start differs: Initial goes to a Thinning state (only 0.8 of the people continue) and then to an age drawn in proportion to the Greek lung cancer deaths by age band (Eurostat hlth_cd_aro 2022, 45 to 95), instead of the uniform age between 45 and 65 of upstream (Ages_45_65, kept but unreachable). The care and death pathway is the upstream one; the lung cancer probabilities are scaled per country by a copy of lung_cancer/lung_cancer_probabilities in config/gr/modules and config/al/modules.",
     "Reason: with smokers in the simulation lung cancer deaths were concentrated at ages 50 to 64 (5 to 25 times the Greek rate) and absent after 70; lung cancer is 4.8% of Greek deaths. See LOCALIZATION_LOG.md.",
     "Most of the data for this module was synthesized from two primary sources:",
     "1. The comprehensive pages starting at http://www.cancer.org/cancer/lungcancer/index",

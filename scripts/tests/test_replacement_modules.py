@@ -22,6 +22,7 @@ DIABETES = "metabolic_syndrome_disease.json"
 HYPERTENSION = "hypertension.json"
 COLORECTAL = "colorectal_cancer.json"
 BREAST = "breast_cancer.json"
+LUNG_RISK = "lung_cancer/lung_cancer_probabilities.json"
 OSTEOARTHRITIS = "osteoarthritis.json"
 EPILEPSY = "epilepsy.json"
 INJURIES = "injuries.json"
@@ -194,9 +195,34 @@ class ReplacementModulesTest(unittest.TestCase):
         self.assertAlmostEqual(1.0, sum(shares.values()), places=6)
 
     def test_the_country_folders_hold_only_the_known_copies(self):
-        self.assertEqual(sorted([HYPERTENSION, DIABETES, COLORECTAL, BREAST]),
-                         sorted(os.listdir(ALBANIA)))
-        self.assertEqual([COLORECTAL], os.listdir(GREECE))
+        def files(folder):
+            return sorted(os.path.relpath(os.path.join(d, f), folder)
+                          for d, _, names in os.walk(folder) for f in names)
+        self.assertEqual(sorted([HYPERTENSION, DIABETES, COLORECTAL, BREAST, LUNG_RISK]),
+                         files(ALBANIA))
+        self.assertEqual(sorted([COLORECTAL, LUNG_RISK]), files(GREECE))
+
+    def test_the_lung_cancer_risk_copies_only_scale_the_probabilities(self):
+        original = load(os.path.join(BUILT_IN, LUNG_RISK))
+        upstream = {k: v["value"] for k, v in original["states"].items() if "value" in v}
+        # upstream still has the values we scaled, so a change there is noticed
+        self.assertEqual({"Male_Smoker": 0.244, "Male_Quit": 0.055, "Male_Nonsmoker": 0.002,
+                          "Female_Smoker": 0.185, "Female_Quit": 0.026,
+                          "Female_Nonsmoker": 0.004}, upstream)
+        for folder in (GREECE, ALBANIA):
+            copy = load(os.path.join(folder, LUNG_RISK))
+            self.assertTrue(copy.get("remarks"))
+            self.assertEqual(without(original, *upstream), without(copy, *upstream))
+            values = {k: copy["states"][k]["value"] for k in upstream}
+            factors = [values[k] / upstream[k] for k in upstream]
+            # one factor for every probability (the small ones are rounded to 4 decimals)
+            self.assertLess(max(factors) / min(factors), 1.03)
+            self.assertGreater(min(factors), 1.0)
+            self.assertTrue(all(0 < v < 1 for v in values.values()))
+            for k in upstream:
+                rest = dict(copy["states"][k]); rest.pop("value")
+                kept = dict(original["states"][k]); kept.pop("value")
+                self.assertEqual(kept, rest)
 
     def test_the_albanian_hypertension_copy_only_changes_the_white_base_probabilities(self):
         original = load(os.path.join(BUILT_IN, HYPERTENSION))

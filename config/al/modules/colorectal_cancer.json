@@ -3,7 +3,7 @@
   "remarks": [
     "Replaces src/main/resources/modules/colorectal_cancer.json for Albania. Load it with -d config/al/modules after -d config/common/modules.",
     "Only Delay_For_Smoking_History differs (smokers and non-smokers): the share of people who go on to routine colonoscopy screening is 0.155 instead of 0.7, and Terminal takes the rest (the symptom route, 0.015 for smokers and 0.01 for non-smokers, is unchanged).",
-    "Reason: nearly all colorectal cancers here come through the screening path, which assumes the United States screening uptake; the upstream share gave colorectal cancer incidence 3 to 4 times the GLOBOCAN 2024 incidence, standardised to the settlement age mix. The value was fitted in 4,000-patient runs, see LOCALIZATION_LOG.md.",
+    "Reason: nearly all colorectal cancers here come through the screening path, which assumes the United States screening uptake; the upstream share gave several times the GLOBOCAN 2024 incidence. The value was fitted in 4,000-patient runs, see LOCALIZATION_LOG.md. Rechecked in December 2026 against the GLOBOCAN 2024 national rates by 5-year age group applied to the same simulated people (new cases from 2000 to the reference date, two 4,000-patient runs with the dead): 1.07 and 1.09 of the expected number.",
     "Colorectal cancer typically starts as benign polyps on the lining of the colon ",
     "or rectum that slowly become cancerous over a period of 10-15 years. Annually 136,000 new cases are diagnosed and 51,300 people die from colorectal cancer in the U.S. The lifetime risk of developing colorectal cancer is 4.7% for men, 4.4% for women.",
     "source: http://www.cancer.org/cancer/colonandrectumcancer/detailedguide/colorectal-cancer-key-statistics",
