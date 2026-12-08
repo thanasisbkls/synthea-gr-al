@@ -24,6 +24,8 @@ docker compose stop jdk
 - `scripts/`:
   - `run_country.sh`
   - `postprocess.py`: the CSV and text deliverable. FHIR is off and not localized.
+  - `covers_schedule.py`: rebuilds `config/<cc>/covers/{sites,schedule}.csv` (needs the Albanian villages first)
+  - `albania_villages.py`: splits the five Finiq units into their 58 villages (`config/al/geography`)
   - `rxnorm_forms.py`: rebuilds `config/common/rxnorm_forms.csv` (RxNav; rerun only if the modules change)
   - `death_risks.py`: regenerates `config/<cc>/death_risks.csv`. Rerun it after any change that alters deaths.
   - `validate_geography.py`, `build_report.py`
@@ -32,7 +34,9 @@ docker compose stop jdk
 - Java: `engine/Generator` simulates each person from birth. The JSON modules in `src/main/resources/modules` run on `engine/` (`State`, `Transition`). The exporters are in `export/`. The localization's Java changes are in:
   - `world/concepts`: `Names`, `BiometricsConfig`;
   - `world/geography/Demographics`: language;
-  - `export/ExtraFields` (father's name and dosage, behind `exporter.extra_fields`);
+  - `export/ExtraFields` (father's name, dosage and the cover column, behind `exporter.extra_fields`);
+  - `modules/Covers`, with small hooks in `Generator`, `HealthRecord` (side list of cover encounters, independent entry ids), `Person` and `DefaultRandomNumberGenerator` (save and restore the random state);
+  - `world/geography/Location`: `generate.geography.perturbation`;
   - `modules/`: `LifecycleModule`, `EncounterModule`, `CardiovascularDiseaseModule`, `Immunizations`;
   - `modules/covid/`;
   - `helpers/Telemedicine`.
@@ -43,10 +47,10 @@ docker compose stop jdk
 
 ## Covers (application requirement, not part of Synthea)
 
-The owner's application works on a different level from Synthea. Synthea builds the health record of each individual (care, visits, diagnoses, treatment). The application also needs **covers**. In both rural areas the distances between settlements and the nearest health care unit are small, but the travel time is disproportionately large. So doctors of the few health care units travel to the settlements that have no unit (for example twice a month) and examine patients there. That visit is a cover. It is not known yet whether doctors go to each patient's home or patients gather somewhere (a square, a community hall), so the exam place is the settlement centre.
+The owner's application works on a different level from Synthea. Synthea builds the health record of each individual (care, visits, diagnoses, treatment). The application also needs **covers**. In both rural areas the distances between settlements and the nearest health care unit are small, but the travel time is disproportionately large. So teams of 1 to 3 doctors of the hospital (not of the small regional units) travel to settlements that have no unit (twice a month) and examine patients there. For now there are 15 such settlements per country, and the drive between stops takes 0.5 to 1.5 hours. That visit is a cover. It is not known yet whether doctors go to each patient's home or patients gather somewhere (a square, a community hall), so the exam place is the settlement centre.
 
 - A cover has a doctor, a date and time, a settlement with real coordinates, and the patients examined. Patients examined at a cover are the same individuals whose records Synthea simulates, so the covers and the encounters must agree.
-- Current state: not modelled. An earlier post-processing approximation was removed (see `LOCALIZATION_LOG.md`) because the simulated encounters still happened at the facilities. Covers are to be designed in the simulation.
+- Current state: implemented in the simulation (`modules/Covers.java`, data in `config/<cc>/covers/`, design in `COVERS_SPEC.md`, details in `LOCALIZATION.md` 2.11). Covers are an addition: the residents' normal care is unchanged, and a person's simulated life must stay identical with covers on or off (`CoversTest` guards it). Rebuild the sites and schedule with `scripts/covers_schedule.py gr|al`.
 - Whatever the final design, anything that moves where, when or by whom a patient is seen belongs in the simulation (data, module copies or Java), not in post-processing.
 
 ## Rules

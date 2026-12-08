@@ -319,6 +319,22 @@ public class Person implements Serializable, RandomNumberGenerator, QuadTreeElem
   }
 
   /**
+   * Save the state of the random number generator of the person.
+   * @return an opaque state for {@link #restoreRandomState(Object)}
+   */
+  public Object saveRandomState() {
+    return random.saveState();
+  }
+
+  /**
+   * Undo every draw of the person's random number generator since the state was saved.
+   * @param state the state from {@link #saveRandomState()}
+   */
+  public void restoreRandomState(Object state) {
+    random.restoreState(state);
+  }
+
+  /**
    * Return a random UUID.
    */
   public UUID randUUID() {

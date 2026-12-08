@@ -32,6 +32,7 @@ import org.mitre.synthea.export.CSVFileManager;
 import org.mitre.synthea.helpers.Config;
 import org.mitre.synthea.helpers.RandomCodeGenerator;
 import org.mitre.synthea.helpers.Utilities;
+import org.mitre.synthea.modules.Covers;
 import org.mitre.synthea.modules.QualityOfLifeModule;
 import org.mitre.synthea.world.agents.Clinician;
 import org.mitre.synthea.world.agents.Payer;
@@ -140,6 +141,35 @@ public class CSVExporter {
       fileManager.flushWriter(CSVConstants.ORGANIZATION_KEY);
       fileManager.flushWriter(CSVConstants.PROVIDER_KEY);
     }
+  }
+
+  /**
+   * Export the covers.csv file: every scheduled cover, with the number of patients examined. Call
+   * it once after all the patient records have been exported. Does nothing if covers are off.
+   *
+   * @throws IOException if any IO errors occur.
+   */
+  public void exportCovers() throws IOException {
+    for (Covers.Cover cover : Covers.all()) {
+      StringBuilder doctors = new StringBuilder();
+      for (Clinician doctor : cover.team) {
+        doctors.append(doctors.length() == 0 ? "" : ";").append(doctor.getResourceID());
+      }
+      StringBuilder s = new StringBuilder();
+      s.append(cover.id).append(',').append(cover.visitNumber).append(',');
+      s.append(cover.date).append(',');
+      s.append(iso8601Timestamp(cover.start)).append(',');
+      s.append(iso8601Timestamp(cover.stop)).append(',');
+      s.append(clean(cover.village)).append(',').append(clean(cover.area)).append(',');
+      s.append(clean(cover.municipality)).append(',').append(clean(cover.examLocation)).append(',');
+      s.append(cover.lat).append(',').append(cover.lon).append(',');
+      s.append(cover.facility.getResourceID()).append(',').append(doctors).append(',');
+      s.append(cover.route).append(',');
+      s.append(cover.examined.get()).append(',').append(cover.evaluation.get());
+      s.append(NEWLINE);
+      fileManager.writeResourceLine(s.toString(), CSVConstants.COVER_KEY);
+    }
+    fileManager.flushWriter(CSVConstants.COVER_KEY);
   }
 
   /**
@@ -267,6 +297,9 @@ public class CSVExporter {
       for (Supply supply : encounter.supplies) {
         exportSupply(personID, encounterID, encounter, supply);
       }
+    }
+    if (Covers.enabled()) {
+      Covers.countExamined(person.record);
     }
     int yearsOfHistory = Integer.parseInt(Config.get("exporter.years_of_history"));
     Calendar cutOff = new GregorianCalendar(1900, 0, 1);
@@ -445,6 +478,11 @@ public class CSVExporter {
     } else {
       s.append(encounter.reason.code).append(',');
       s.append(clean(encounter.reason.display));
+    }
+
+    if (!ExtraFields.csvHeader(CSVConstants.ENCOUNTER_KEY).isEmpty()) {
+      // COVER
+      s.append(',').append(encounter.coverId == null ? "" : encounter.coverId);
     }
 
     s.append(NEWLINE);

@@ -107,6 +107,27 @@ public class LocationTest {
   }
 
   @Test
+  public void testPerturbationRangeIsConfigurable() {
+    Config.set("generate.geography.perturbation", "0.05");
+    Person wide = new Person(1);
+    location.assignPoint(wide, testTown);
+    Point2D.Double big = (Point2D.Double) wide.attributes.get(Person.COORDINATE);
+    Config.set("generate.geography.perturbation", "0.003");
+    Person narrow = new Person(1);
+    location.assignPoint(narrow, testTown);
+    Point2D.Double small = (Point2D.Double) narrow.attributes.get(Person.COORDINATE);
+    Config.set("generate.geography.perturbation", "0.05");
+    // same random draws, so the offsets differ only by the ratio of the ranges
+    double scale = 0.003 / 0.05;
+    double bigOffsetX = (big.x - small.x) / (1 - scale);
+    double bigOffsetY = (big.y - small.y) / (1 - scale);
+    Assert.assertTrue(Math.abs(bigOffsetX) <= 0.05 + 1e-9 && Math.abs(bigOffsetY) <= 0.05 + 1e-9);
+    Assert.assertEquals(bigOffsetX * scale, small.x - (big.x - bigOffsetX), 1e-9);
+    Assert.assertEquals(bigOffsetY * scale, small.y - (big.y - bigOffsetY), 1e-9);
+    Assert.assertTrue(Math.abs(bigOffsetX * scale) <= 0.003 + 1e-9);
+  }
+
+  @Test
   public void testTimezone() {
     String tz = Location.getTimezoneByState(testState);
     Assert.assertNotNull(tz);

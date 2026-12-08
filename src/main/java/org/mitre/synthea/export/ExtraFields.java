@@ -5,12 +5,13 @@ import com.google.gson.JsonObject;
 import java.math.BigDecimal;
 
 import org.mitre.synthea.helpers.Config;
+import org.mitre.synthea.modules.Covers;
 import org.mitre.synthea.world.agents.Person;
 import org.mitre.synthea.world.concepts.HealthRecord.Medication;
 
 /**
  * Fields that Synthea simulates but does not export: the father's first name and the dosage of a
- * prescription. They are written only when {@code exporter.extra_fields} is true (default false,
+ * prescription, and the cover of an encounter when covers are on. They are written only when {@code exporter.extra_fields} is true (default false,
  * so the standard output is unchanged). The CSV exporter appends them as the last column of
  * patients.csv and medications.csv and the text exporter adds a line to each record.
  */
@@ -43,6 +44,9 @@ public final class ExtraFields {
     }
     if (CSVConstants.MEDICATION_KEY.equals(resourceKey)) {
       return ",DOSAGE";
+    }
+    if (CSVConstants.ENCOUNTER_KEY.equals(resourceKey) && Covers.enabled()) {
+      return ",COVER";
     }
     return "";
   }

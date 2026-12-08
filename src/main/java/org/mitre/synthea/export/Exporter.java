@@ -632,6 +632,7 @@ public abstract class Exporter {
       try {
         CSVExporter.getInstance().exportOrganizationsAndProviders();
         CSVExporter.getInstance().exportPayers();
+        CSVExporter.getInstance().exportCovers();
       } catch (IOException e) {
         e.printStackTrace();
       }

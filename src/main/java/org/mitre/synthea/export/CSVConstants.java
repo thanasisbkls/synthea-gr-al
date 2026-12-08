@@ -26,6 +26,7 @@ public class CSVConstants {
   public static final String CLAIM_KEY = "claims";
   public static final String CLAIM_TRANSACTION_KEY = "claims_transactions";
   public static final String PATIENT_EXPENSE_KEY = "patient_expenses";
+  public static final String COVER_KEY = "covers";
 
   public static final String PATIENT_HEADER_LINE =
       "Id,BIRTHDATE,DEATHDATE,SSN,DRIVERS,PASSPORT,"
@@ -110,6 +111,11 @@ public class CSVConstants {
       + "HEALTHCARE_EXPENSES,INSURANCE_COSTS,COVERED_COSTS"
       + NEWLINE;
 
+  public static final String COVER_HEADER_LINE =
+      "Id,VISITNUMBER,DATE,START,STOP,VILLAGE,AREA,MUNICIPALITY,EXAMLOCATION,LAT,LON,"
+      + "ORGANIZATION,DOCTORS,ROUTE,EXAMINED,EVALUATION"
+      + NEWLINE;
+
   public static final Map<String, String> HEADER_LINE_MAP = initializeHeaderMap();
 
   private static Map<String, String> initializeHeaderMap() {
@@ -128,6 +134,7 @@ public class CSVConstants {
     map.put(DEVICE_KEY, DEVICE_HEADER_LINE);
     map.put(SUPPLY_KEY, SUPPLY_HEADER_LINE);
     map.put(ORGANIZATION_KEY, ORGANIZATION_HEADER_LINE);
+    map.put(COVER_KEY, COVER_HEADER_LINE);
     map.put(PROVIDER_KEY, PROVIDER_HEADER_LINE);
     map.put(PAYER_KEY, PAYER_HEADER_LINE);
     map.put(PAYER_TRANSITION_KEY, PAYER_TRANSITION_HEADER_LINE);

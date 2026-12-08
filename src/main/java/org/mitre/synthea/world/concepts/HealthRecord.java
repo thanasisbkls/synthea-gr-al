@@ -166,12 +166,17 @@ public class HealthRecord implements Serializable {
    */
   public class Entry implements Serializable {
 
+    private UUID newUuid() {
+      RandomNumberGenerator independent = INDEPENDENT_IDS.get();
+      return independent != null ? independent.randUUID() : record.person.randUUID();
+    }
+
     /** Reference to the HealthRecord this entry belongs to. */
     @JSONSkip
     HealthRecord record = HealthRecord.this;
 
     /** Unique identifier for the entry. */
-    public final UUID uuid = record.person.randUUID();
+    public final UUID uuid = newUuid();
     /** Cached full URL used in FHIR exporters. */
     public String fullUrl;
     /** Name of the entry. */
@@ -823,6 +828,8 @@ public class HealthRecord implements Serializable {
     public Provider provider;
     /** Clinician who performed the encounter. */
     public Clinician clinician;
+    /** Identifier of the cover this encounter belongs to, null for ordinary encounters. */
+    public String coverId;
     /** Indicates whether the encounter has ended. */
     public boolean ended;
     /** Time when the encounter ended. */
@@ -1040,6 +1047,12 @@ public class HealthRecord implements Serializable {
   public Provider provider;
   /** encounters in this health record */
   public List<Encounter> encounters;
+  /**
+   * Cover encounters, kept apart from the simulation until it is over (see
+   * {@link org.mitre.synthea.modules.Covers}), so that no module can see them.
+   */
+  @JSONSkip
+  private transient List<Encounter> coverEncounters;
   /** A map of ids to entries in the record */
   @JSONSkip
   public Map<String, Entry> present;
@@ -1493,6 +1506,57 @@ public class HealthRecord implements Serializable {
         return;
       }
     }
+  }
+
+  /**
+   * While set on a thread, the entries created on it take their identifiers from this generator
+   * and not from the person's, so that they leave the person's random stream untouched.
+   */
+  private static final ThreadLocal<RandomNumberGenerator> INDEPENDENT_IDS = new ThreadLocal<>();
+
+  /**
+   * Make the entries created on this thread take their identifiers from a generator.
+   * @param generator the generator, or null to go back to the person's
+   */
+  public static void setIndependentIds(RandomNumberGenerator generator) {
+    if (generator == null) {
+      INDEPENDENT_IDS.remove();
+    } else {
+      INDEPENDENT_IDS.set(generator);
+    }
+  }
+
+  /**
+   * Keep a cover encounter aside until {@link #mergeCoverEncounters()}.
+   * @param encounter an encounter created by {@link org.mitre.synthea.modules.Covers}
+   * @param end the time the encounter ends
+   */
+  public void addCoverEncounter(Encounter encounter, long end) {
+    encounter.end(end);
+    encounter.determineCost();
+    encounter.claim.assignCosts();
+    if (coverEncounters == null) {
+      coverEncounters = new ArrayList<Encounter>();
+    }
+    coverEncounters.add(encounter);
+  }
+
+  /**
+   * Put the cover encounters into the list of encounters, in time order. Call it once the
+   * simulation of the person is over.
+   */
+  public void mergeCoverEncounters() {
+    if (coverEncounters == null) {
+      return;
+    }
+    for (Encounter cover : coverEncounters) {
+      int index = encounters.size();
+      while (index > 0 && encounters.get(index - 1).start > cover.start) {
+        index--;
+      }
+      encounters.add(index, cover);
+    }
+    coverEncounters.clear();
   }
 
   /**
