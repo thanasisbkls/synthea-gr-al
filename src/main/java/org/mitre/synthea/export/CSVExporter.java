@@ -359,6 +359,9 @@ public class CSVExporter {
     s.append(person.coverage.getTotalCoverage()).append(',');
     // INCOME
     s.append(person.attributes.get(Person.INCOME));
+    if (ExtraFields.enabled()) {
+      s.append(',').append(clean(ExtraFields.fatherFirstName(person)));
+    }
     // QALYS
     // s.append(person.attributes.get("most-recent-qaly")).append(',');
     // DALYS
@@ -762,6 +765,9 @@ public class CSVExporter {
       Code reason = medication.reasons.get(0);
       s.append(reason.code).append(',');
       s.append(clean(reason.display));
+    }
+    if (ExtraFields.enabled()) {
+      s.append(',').append(clean(ExtraFields.dosage(medication)));
     }
 
     s.append(NEWLINE);

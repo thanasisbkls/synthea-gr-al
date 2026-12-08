@@ -24,6 +24,7 @@ docker compose stop jdk
 - `scripts/`:
   - `run_country.sh`
   - `postprocess.py`: the CSV and text deliverable. FHIR is off and not localized.
+  - `rxnorm_forms.py`: rebuilds `config/common/rxnorm_forms.csv` (RxNav; rerun only if the modules change)
   - `death_risks.py`: regenerates `config/<cc>/death_risks.csv`. Rerun it after any change that alters deaths.
   - `validate_geography.py`, `build_report.py`
   - `tests/`
@@ -31,6 +32,7 @@ docker compose stop jdk
 - Java: `engine/Generator` simulates each person from birth. The JSON modules in `src/main/resources/modules` run on `engine/` (`State`, `Transition`). The exporters are in `export/`. The localization's Java changes are in:
   - `world/concepts`: `Names`, `BiometricsConfig`;
   - `world/geography/Demographics`: language;
+  - `export/ExtraFields` (father's name and dosage, behind `exporter.extra_fields`);
   - `modules/`: `LifecycleModule`, `EncounterModule`, `CardiovascularDiseaseModule`, `Immunizations`;
   - `modules/covid/`;
   - `helpers/Telemedicine`.
@@ -38,6 +40,14 @@ docker compose stop jdk
   Compare with upstream using `git diff 5441eef -- src/main/java`.
 - Upstream docs: the [wiki](https://github.com/synthetichealth/synthea/wiki) (localization starts at [Other-Areas](https://github.com/synthetichealth/synthea/wiki/Other-Areas)) and [synthea-international](https://github.com/synthetichealth/synthea-international). Read them before guessing a format, but where they disagree with the code, the code wins.
 - `Synthetic Data Generation.md` and `Localizing Synthea to Filiates (GR) and Finiq (AL) ... .md` are the owner's notes. Read them, but do not edit them.
+
+## Covers (application requirement, not part of Synthea)
+
+The owner's application works on a different level from Synthea. Synthea builds the health record of each individual (care, visits, diagnoses, treatment). The application also needs **covers**. In both rural areas the distances between settlements and the nearest health care unit are small, but the travel time is disproportionately large. So doctors of the few health care units travel to the settlements that have no unit (for example twice a month) and examine patients there. That visit is a cover. It is not known yet whether doctors go to each patient's home or patients gather somewhere (a square, a community hall), so the exam place is the settlement centre.
+
+- A cover has a doctor, a date and time, a settlement with real coordinates, and the patients examined. Patients examined at a cover are the same individuals whose records Synthea simulates, so the covers and the encounters must agree.
+- Current state: not modelled. An earlier post-processing approximation was removed (see `LOCALIZATION_LOG.md`) because the simulated encounters still happened at the facilities. Covers are to be designed in the simulation.
+- Whatever the final design, anything that moves where, when or by whom a patient is seen belongs in the simulation (data, module copies or Java), not in post-processing.
 
 ## Rules
 

@@ -15,26 +15,31 @@ import postprocess as pp  # noqa: E402
 FILES = {
     "patients.csv": (
         ["Id", "BIRTHDATE", "SSN", "DRIVERS", "PASSPORT", "PREFIX", "FIRST", "LAST", "RACE",
-         "ETHNICITY", "GENDER", "HEALTHCARE_EXPENSES", "HEALTHCARE_COVERAGE", "INCOME"],
+         "ETHNICITY", "GENDER", "COUNTY", "HEALTHCARE_EXPENSES", "HEALTHCARE_COVERAGE", "INCOME"],
         [["p1", "1950-03-09", "999-11-1111", "S99998856", "X12782781X", "Mr.", "Γιώργος", "Παπαδόπουλος", "white",
-          "nonhispanic", "M", "1000.50", "0.00", "9000"],
+          "nonhispanic", "M", "Θεσπρωτία", "1000.50", "0.00", "9000"],
          ["p2", "1980-01-01", "999-22-2222", "S99936618", "X88985607X", "Ms.", "Μαρία", "Νικολάου, Jr", "white",
-          "nonhispanic", "F", "20.00", "0.00", "7000"]]),
+          "nonhispanic", "F", "Θεσπρωτία", "20.00", "0.00", "7000"]]),
     "encounters.csv": (
-        ["Id", "PATIENT", "ENCOUNTERCLASS", "DESCRIPTION", "BASE_ENCOUNTER_COST",
-         "TOTAL_CLAIM_COST", "PAYER_COVERAGE"],
-        [["e1", "p1", "ambulatory", "follow-up visit", "75.00", "75.00", "0.00"],
-         ["e2", "p1", "ambulatory", "check up", "75.00", "75.00", "0.00"],
-         ["e3", "p2", "wellness", 'say "hi"', "10", "10", "0"]]),
+        ["Id", "START", "STOP", "PATIENT", "ORGANIZATION", "PROVIDER", "ENCOUNTERCLASS",
+         "DESCRIPTION", "BASE_ENCOUNTER_COST", "TOTAL_CLAIM_COST", "PAYER_COVERAGE"],
+        [["e1", "2020-01-05T09:00:00Z", "2020-01-05T09:15:00Z", "p1", "o1", "d1", "ambulatory",
+          "follow-up visit", "75.00", "75.00", "0.00"],
+         ["e2", "2020-01-05T10:00:00Z", "2020-01-05T10:20:00Z", "p2", "o1", "d1", "wellness",
+          "check up", "75.00", "75.00", "0.00"],
+         ["e3", "2020-01-20T11:00:00Z", "2020-01-20T11:15:00Z", "p1", "o1", "d1", "urgentcare",
+          'say "hi"', "10", "10", "0"]]),
     "medications.csv": (
         ["START", "PATIENT", "CODE", "BASE_COST", "PAYER_COVERAGE", "DISPENSES", "TOTALCOST"],
-        [["2020-01-01", "p1", "123", "5.0", "0.0", "3", "15.0"]]),
+        [["2020-01-01", "p1", "308192", "5.0", "0.0", "3", "15.0"]]),
     "procedures.csv": (["START", "PATIENT", "CODE", "BASE_COST"],
                        [["2020-01-01", "p1", "9", "100.0"]]),
     "immunizations.csv": (["DATE", "PATIENT", "CODE", "BASE_COST"],
                           [["2020-01-01", "p1", "20", "136.00"]]),
-    "organizations.csv": (["Id", "NAME", "REVENUE", "UTILIZATION"],
-                          [["o1", "Κέντρο Υγείας", "5000.0", "12"]]),
+    "organizations.csv": (["Id", "NAME", "CITY", "REVENUE", "UTILIZATION"],
+                          [["o1", "Κέντρο Υγείας Φιλιατών", "Φιλιάτες", "5000.0", "12"]]),
+    "providers.csv": (["Id", "ORGANIZATION", "NAME", "GENDER", "SPECIALITY"],
+                      [["d1", "o1", "Αγρίππας Παπανδρέου", "M", "GENERAL PRACTICE"]]),
     "payers.csv": (["Id", "NAME", "AMOUNT_COVERED", "AMOUNT_UNCOVERED", "REVENUE",
                     "UNIQUE_CUSTOMERS"], [["x", "NO_INSURANCE", "0", "9", "9", "2"]]),
     "conditions.csv": (["START", "PATIENT", "CODE", "DESCRIPTION"],
@@ -201,7 +206,7 @@ class PostprocessTest(Fixture):
         self.run_steps(pp.STEPS)
         header, rows = self.out("patients.csv")
         self.assertEqual(["Id", "BIRTHDATE", "NATIONAL_ID", "PREFIX", "FIRST", "LAST", "GENDER",
-                          "INCOME", "PHONE", "BLOOD_TYPE"], header)
+                          "COUNTY", "INCOME", "PHONE", "BLOOD_TYPE", "EMAIL"], header)
         self.assertEqual("", rows[0][3])
 
     def test_sdoh_is_not_a_default_step_but_can_be_selected(self):
@@ -229,7 +234,8 @@ class PostprocessTest(Fixture):
         self.assertNotIn("virtual", pp.STEPS + pp.OPTIONAL_STEPS)
         header, rows = FILES["encounters.csv"]
         write_csv(os.path.join(self.input, "csv", "encounters.csv"), header,
-                  [["e9", "p1", "virtual", "video visit", "1", "1", "0"]] + rows)
+                  [["e9", "2020-01-06T09:00:00Z", "2020-01-06T09:10:00Z", "p1", "o1", "d1", "virtual",
+                    "video visit", "1", "1", "0"]] + rows)
         warnings = self.run_steps(pp.STEPS + ["sdoh"])["warnings"]
         self.assertEqual(1, len(warnings))
         self.assertIn("1 virtual encounters", warnings[0])
@@ -417,11 +423,95 @@ class IdentifierStepsTest(Fixture):
 
     def test_ids_are_unique(self):
         rows = [["p%d" % i, "1970-05-05", "999-00-0000", "S1", "X1", "Mr.", "A", "B", "white",
-                 "nonhispanic", "M", "1", "1", "1"] for i in range(300)]
+                 "nonhispanic", "M", "Θεσπρωτία", "1", "1", "1"] for i in range(300)]
         write_csv(os.path.join(self.input, "csv", "patients.csv"), FILES["patients.csv"][0], rows)
         header, out = self.patients(["national_id"])
         values = [r[header.index("NATIONAL_ID")] for r in out]
         self.assertEqual(len(values), len(set(values)))
+
+
+class ExtraFieldsTest(Fixture):
+    """The steps that add e-mail addresses, provider details, dose forms, lots and covers."""
+
+    def run_step(self, step, country="gr"):
+        return pp.run(self.input, self.output, [step], self.modules, country)
+
+    def test_transliteration(self):
+        self.assertEqual("agrippas", pp.transliterate("Αγρίππας"))
+        self.assertEqual("drakopoulou", pp.transliterate("Δρακοπούλου"))
+        self.assertEqual("mpampis".replace("mp", "b"), pp.transliterate("Μπάμπης"))
+        self.assertEqual("cela", pp.transliterate("Çela"))
+        self.assertEqual("nallbani", pp.transliterate("Nallbani"))
+        self.assertEqual("tsolakis", pp.transliterate("Τσολάκης"))
+
+    def test_emails_are_on_the_reserved_domain_and_unique(self):
+        rows = [["p%d" % i, "1970-05-05", "999-00-0000", "S1", "X1", "Mr.", "Γιώργος", "Παπαδόπουλος",
+                 "white", "nonhispanic", "M", "Θεσπρωτία", "1", "1", "1"] for i in range(5)]
+        write_csv(os.path.join(self.input, "csv", "patients.csv"), FILES["patients.csv"][0], rows)
+        self.run_step("email")
+        header, out = self.out("patients.csv")
+        emails = [r[header.index("EMAIL")] for r in out]
+        self.assertEqual(5, len(set(emails)))
+        self.assertEqual("giorgos.papadopoulos@example.org", emails[0])
+        self.assertEqual("giorgos.papadopoulos2@example.org", emails[1])
+        self.assertTrue(all(e.endswith("@example.org") for e in emails))
+        header, out = self.out("providers.csv")
+        self.assertEqual("agrippas.papandreou@example.org", out[0][header.index("EMAIL")])
+
+    def test_text_gets_an_email_line_after_the_marital_status(self):
+        with open(os.path.join(self.input, "text", "Γιώργος_Παπαδόπουλος_p1.txt"), "w",
+                  encoding="utf-8") as f:
+            f.write("Γιώργος Παπαδόπουλος\nGender:  M\nMarital Status:      S\n----\nX\n")
+        self.run_step("email")
+        with open(os.path.join(self.output, "text", "Γιώργος_Παπαδόπουλος_p1.txt"),
+                  encoding="utf-8") as f:
+            lines = f.read().split("\n")
+        self.assertEqual("Email:               giorgos.papadopoulos@example.org", lines[3])
+        self.assertEqual("----", lines[4])
+
+    def test_provider_fields(self):
+        self.run_step("provider_fields")
+        header, rows = self.out("providers.csv")
+        self.assertEqual(["PHONE", "BIRTHDATE", "LICENSE"], header[-3:])
+        row = dict(zip(header, rows[0]))
+        self.assertTrue(row["PHONE"].startswith("+30 69"))
+        self.assertTrue(re.fullmatch(r"\d{6}", row["LICENSE"]))
+        born = datetime.date.fromisoformat(row["BIRTHDATE"])
+        age = (datetime.date(2020, 1, 20) - born).days / 365.25  # the latest encounter
+        self.assertTrue(pp.DOCTOR_AGE[0] - 1 <= age <= pp.DOCTOR_AGE[1] + 1, age)
+        self.run_step("provider_fields")
+        self.assertEqual((header, rows), self.out("providers.csv"))
+
+    def test_dose_form_comes_from_the_lookup(self):
+        forms = os.path.join(self.tmp.name, "forms.csv")
+        write_csv(forms, ["CODE", "FORM"], [["308192", "Oral Tablet"]])
+        pp.run(self.input, self.output, ["form"], self.modules, "gr", forms)
+        header, rows = self.out("medications.csv")
+        self.assertEqual("FORM", header[-1])
+        self.assertEqual("Oral Tablet", rows[0][-1])
+
+    def test_a_drug_without_a_known_form_gets_an_empty_form(self):
+        forms = os.path.join(self.tmp.name, "forms.csv")
+        write_csv(forms, ["CODE", "FORM"], [["1", "Oral Tablet"]])
+        pp.run(self.input, self.output, ["form"], self.modules, "gr", forms)
+        self.assertEqual("", self.out("medications.csv")[1][0][-1])
+
+    def test_the_real_lookup_covers_every_drug_of_the_modules(self):
+        root = os.path.join(os.path.dirname(__file__), "..", "..")
+        forms = pp.read_forms(os.path.join(root, pp.FORMS_FILE))
+        self.assertEqual("Oral Tablet", forms["308192"])
+        self.assertGreater(len(forms), 400)
+
+    def test_vaccine_lots_share_vaccine_and_month(self):
+        a = pp.vaccine_lot("gr", "20", "2020-01-05T09:00:00Z")
+        self.assertEqual(a, pp.vaccine_lot("gr", "20", "2020-01-28T17:30:00Z"))
+        self.assertNotEqual(a, pp.vaccine_lot("gr", "20", "2020-02-05T09:00:00Z"))
+        self.assertNotEqual(a, pp.vaccine_lot("gr", "21", "2020-01-05T09:00:00Z"))
+        self.assertTrue(re.fullmatch(r"[A-Z]{2}\d{4}[A-Z]", a), a)
+        self.run_step("batch")
+        header, rows = self.out("immunizations.csv")
+        self.assertEqual("BATCH", header[-1])
+        self.assertEqual(pp.vaccine_lot("gr", "20", "2020-01-01"), rows[0][-1])
 
 
 if __name__ == "__main__":

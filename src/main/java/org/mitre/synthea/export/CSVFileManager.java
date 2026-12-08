@@ -202,7 +202,7 @@ public class CSVFileManager {
     OutputStreamWriter writer =
         new OutputStreamWriter(new FileOutputStream(file, appendToThisFile), charset);
     if (!append) {
-      writer.write(CSVConstants.HEADER_LINE_MAP.get(resourceKey));
+      writer.write(headerLine(resourceKey));
     }
 
     return writer;
@@ -237,10 +237,20 @@ public class CSVFileManager {
     OutputStreamWriter writer =
         new OutputStreamWriter(new FileOutputStream(file, appendToThisFile), charset);
     if (!append || resourceCount % maxLinesPerFile == 1) {
-      writer.write(CSVConstants.HEADER_LINE_MAP.get(resourceKey));
+      writer.write(headerLine(resourceKey));
     }
 
     return writer;
+  }
+
+  private static String headerLine(String resourceKey) {
+    String header = CSVConstants.HEADER_LINE_MAP.get(resourceKey);
+    String extra = ExtraFields.csvHeader(resourceKey);
+    if (extra.isEmpty()) {
+      return header;
+    }
+    return header.substring(0, header.length() - System.lineSeparator().length()) + extra
+        + System.lineSeparator();
   }
 
   private int getResourceCount(String resourceKey) throws IOException {

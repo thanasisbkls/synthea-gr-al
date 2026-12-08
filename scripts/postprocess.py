@@ -14,6 +14,10 @@ Each piece is a named step; run all of them or pick some with --steps:
            Albanian NID, generated from the country, the patient Id, the birth date and the gender
   phone    add a PHONE column to patients.csv: a mobile number in the format of the country
   blood_type  add a BLOOD_TYPE column to patients.csv, drawn from the frequencies of the country
+  email    add an EMAIL column to patients.csv and providers.csv (and an Email line to the text files)
+  provider_fields  add PHONE, BIRTHDATE and LICENSE columns to providers.csv
+  form     add a FORM column to medications.csv: the RxNorm dose form (config/common/rxnorm_forms.csv)
+  batch    add a BATCH column to immunizations.csv: a vaccine lot number
   sdoh     (not a default step) drop the PRAPARE questionnaire (observation rows and the blocks in
            the text files). The simulation no longer writes it (run Synthea with
            -d config/common/modules); use this only on a run made without that option.
@@ -35,11 +39,15 @@ import re
 import shutil
 import string
 import sys
+import unicodedata
+import uuid
 
 csv.field_size_limit(10 ** 9)
 
-STEPS = ["costs", "race", "prefix", "national_id", "phone", "blood_type"]
+STEPS = ["costs", "race", "prefix", "national_id", "phone", "blood_type", "email", "provider_fields",
+         "form", "batch"]
 OPTIONAL_STEPS = ["sdoh"]
+FORMS_FILE = os.path.join("config", "common", "rxnorm_forms.csv")
 
 # ---- what each step touches ---------------------------------------------------------------
 
@@ -191,6 +199,109 @@ def national_id_function(country):
     return national_id
 
 
+# ---- e-mail addresses, provider details, dose forms, vaccine lots ---------------------------
+# E-mail: the transliterated first and last name on the reserved domain example.org, so no
+# address belongs to a real person. Greek letters follow the simple ELOT 743 table (no
+# av/af/ev/ef rule), Albanian names only lose their diacritics.
+EMAIL_DOMAIN = "example.org"
+GREEK_LETTERS = {
+    "α": "a", "β": "v", "γ": "g", "δ": "d", "ε": "e", "ζ": "z", "η": "i", "θ": "th", "ι": "i",
+    "κ": "k", "λ": "l", "μ": "m", "ν": "n", "ξ": "x", "ο": "o", "π": "p", "ρ": "r", "σ": "s",
+    "ς": "s", "τ": "t", "υ": "y", "φ": "f", "χ": "ch", "ψ": "ps", "ω": "o",
+}
+GREEK_DIGRAPHS = {"ου": "ou", "μπ": "b", "ντ": "d", "γγ": "ng", "γκ": "gk", "υι": "i"}
+
+# Providers: the age of a practising doctor, and the licence number. Neither the Hellenic medical
+# associations nor the Albanian Order of Physicians publish a number format, so the licence is a
+# synthetic 6 digit number, unique within a run.
+DOCTOR_AGE = (28, 68)
+LICENSE_DIGITS = 6
+
+# Vaccine lots: two letters, four digits and a letter (a made-up format). The lot depends on the
+# country, the vaccine code and the month, so people vaccinated the same month share a lot.
+LOT_LETTERS = "ABCDEFGHJKLMNPRSTUVWXYZ"
+
+def transliterate(name):
+    """Lower case letters a-z for a Greek or Albanian name."""
+    text = "".join(ch for ch in unicodedata.normalize("NFD", name.lower())
+                   if not unicodedata.combining(ch))
+    for greek, latin in GREEK_DIGRAPHS.items():
+        text = text.replace(greek, latin)
+    text = "".join(GREEK_LETTERS.get(ch, ch) for ch in text)
+    return "".join(c for c in text if "a" <= c <= "z")
+
+
+def email_addresses(csv_dir, country):
+    """A dict Id -> e-mail for every patient and provider, unique within the run."""
+    used, emails = set(), {}
+    for filename, first, last in (("patients.csv", "FIRST", "LAST"), ("providers.csv", "NAME", None)):
+        path = os.path.join(csv_dir, filename)
+        if not os.path.exists(path):
+            continue
+        with open(path, newline="", encoding="utf-8") as f:
+            for row in csv.DictReader(f):
+                if last:
+                    given, family = row[first], row[last]
+                else:
+                    given, _, family = row[first].rpartition(" ")
+                local = "%s.%s" % (transliterate(given), transliterate(family))
+                candidate, number = local, 1
+                while candidate in used:
+                    number += 1
+                    candidate = "%s%d" % (local, number)
+                used.add(candidate)
+                emails[row["Id"]] = "%s@%s" % (candidate, EMAIL_DOMAIN)
+    return emails
+
+
+def provider_functions(country, reference):
+    """Functions row -> value for the PHONE, BIRTHDATE and LICENSE columns of providers.csv."""
+    used = set()
+
+    def birthdate(row):
+        rng = seeded(country, row["Id"], "provider_birthdate")
+        age = rng.randint(*DOCTOR_AGE)
+        day = reference - datetime.timedelta(days=age * 365 + rng.randrange(365))
+        return day.isoformat()
+
+    def license_number(row):
+        for attempt in range(1000):
+            purpose = "license" if attempt == 0 else "license:%d" % attempt
+            value = "%0*d" % (LICENSE_DIGITS, seeded(country, row["Id"], purpose).randrange(
+                10 ** LICENSE_DIGITS))
+            if value not in used:
+                used.add(value)
+                return value
+        raise ValueError("no unique licence for provider " + row["Id"])
+
+    return (lambda row: mobile_phone(country, row["Id"])), birthdate, license_number
+
+
+def latest_date(csv_dir):
+    """The date of the latest encounter of the run: the 'today' of the simulation."""
+    latest = ""
+    with open(os.path.join(csv_dir, "encounters.csv"), newline="", encoding="utf-8") as f:
+        reader = csv.reader(f)
+        column = next(reader).index("START")
+        for row in reader:
+            if row[column] > latest:
+                latest = row[column]
+    return datetime.date.fromisoformat(latest[:10])
+
+
+def read_forms(path):
+    """A dict RxNorm code -> dose form."""
+    with open(path, newline="", encoding="utf-8") as f:
+        return {row["CODE"]: row["FORM"] for row in csv.DictReader(f)}
+
+
+def vaccine_lot(country, code, date):
+    """A lot number that depends on the vaccine and the month of the date (an ISO timestamp)."""
+    rng = seeded(country, code, "lot:" + date[:7])
+    return "%s%s%04d%s" % (rng.choice(LOT_LETTERS), rng.choice(LOT_LETTERS), rng.randrange(10000),
+                           rng.choice(LOT_LETTERS))
+
+
 # ---- CSV ----------------------------------------------------------------------------------
 
 def process_csv(src, dst, drop=(), blank=(), value_map=None, row_filters=(), computed=()):
@@ -246,7 +357,7 @@ def process_csv(src, dst, drop=(), blank=(), value_map=None, row_filters=(), com
 
 # ---- text ---------------------------------------------------------------------------------
 
-def process_text(src, dst, steps, panel_titles):
+def process_text(src, dst, steps, panel_titles, email=None):
     """Copy one patient text file, removing the Race and Ethnicity lines and PRAPARE blocks.
 
     A PRAPARE block is the dated line that starts with the panel title and the bullet lines
@@ -274,6 +385,8 @@ def process_text(src, dst, steps, panel_titles):
                 i = j
                 continue
         out.append(line)
+        if email and in_header and line.startswith("Marital Status:"):
+            out.append("Email:               " + email)
         i += 1
     with open(dst, "w", encoding="utf-8", newline="") as f:
         f.write("\n".join(out))
@@ -320,7 +433,7 @@ def virtual_encounter_warning(input_dir):
 
 # ---- run ----------------------------------------------------------------------------------
 
-def plan_for(filename, steps, sdoh_codes, country):
+def plan_for(filename, steps, sdoh_codes, country, context):
     drop, blank, value_map, filters, computed = [], [], {}, [], []
     if "costs" in steps:
         drop += COST_COLUMNS.get(filename, [])
@@ -338,10 +451,23 @@ def plan_for(filename, steps, sdoh_codes, country):
             computed.append((None, "PHONE", lambda row: mobile_phone(country, row["Id"])))
         if "blood_type" in steps:
             computed.append((None, "BLOOD_TYPE", lambda row: blood_type(country, row["Id"])))
+        if "email" in steps:
+            computed.append((None, "EMAIL", lambda row: context["emails"][row["Id"]]))
+    if filename == "providers.csv":
+        if "provider_fields" in steps:
+            phone, birthdate, license_number = provider_functions(country, context["reference"])
+            computed += [(None, "PHONE", phone), (None, "BIRTHDATE", birthdate),
+                         (None, "LICENSE", license_number)]
+        if "email" in steps:
+            computed.append((None, "EMAIL", lambda row: context["emails"][row["Id"]]))
+    if filename == "medications.csv" and "form" in steps:
+        computed.append((None, "FORM", lambda row: context["forms"].get(row["CODE"], "")))
+    if filename == "immunizations.csv" and "batch" in steps:
+        computed.append((None, "BATCH", lambda row: vaccine_lot(country, row["CODE"], row["DATE"])))
     return drop, blank, value_map, filters, computed
 
 
-def run(input_dir, output_dir, steps, modules_dir, country="gr"):
+def run(input_dir, output_dir, steps, modules_dir, country="gr", forms_file=FORMS_FILE):
     """Post-process input_dir/{csv,text} into output_dir/{csv,text}; returns a summary dict."""
     if country not in BLOOD_FREQUENCIES:
         raise ValueError("unknown country: " + country)
@@ -354,10 +480,17 @@ def run(input_dir, output_dir, steps, modules_dir, country="gr"):
     summary = {"csv": {}, "text_files": 0, "text_lines_removed": 0, "warnings": []}
     csv_in, csv_out = os.path.join(input_dir, "csv"), os.path.join(output_dir, "csv")
     os.makedirs(csv_out, exist_ok=True)
+    context = {}
+    if "email" in steps:
+        context["emails"] = email_addresses(csv_in, country)
+    if "provider_fields" in steps:
+        context["reference"] = latest_date(csv_in)
+    if "form" in steps:
+        context["forms"] = read_forms(forms_file)
     for name in sorted(os.listdir(csv_in)):
         if not name.endswith(".csv"):
             continue
-        drop, blank, value_map, filters, computed = plan_for(name, steps, sdoh_codes, country)
+        drop, blank, value_map, filters, computed = plan_for(name, steps, sdoh_codes, country, context)
         src, dst = os.path.join(csv_in, name), os.path.join(csv_out, name)
         if not (drop or blank or value_map or filters or computed):
             shutil.copyfile(src, dst)
@@ -372,9 +505,10 @@ def run(input_dir, output_dir, steps, modules_dir, country="gr"):
         os.makedirs(text_out, exist_ok=True)
         for name in sorted(os.listdir(text_in)):
             if name.endswith(".txt"):
+                email = context.get("emails", {}).get(name[:-4].rsplit("_", 1)[-1])
                 summary["text_lines_removed"] += process_text(
                     os.path.join(text_in, name), os.path.join(text_out, name), steps,
-                    panel_titles)
+                    panel_titles, email)
                 summary["text_files"] += 1
     if "sdoh" not in steps:
         warning = replacement_module_warning(input_dir, modules_dir)

@@ -397,6 +397,9 @@ public class TextExporter {
     textRecord.add("Birth Date:          " + birthdate);
     textRecord.add("Marital Status:      "
         + person.attributes.getOrDefault(Person.MARITAL_STATUS, "S"));
+    if (ExtraFields.enabled()) {
+      textRecord.add("Father's Name:       " + ExtraFields.fatherFirstName(person));
+    }
 
     if (person.record.provider != null) {
       textRecord.add("Provider:            " + person.record.provider.name);
@@ -700,6 +703,7 @@ public class TextExporter {
     String medTime = dateFromTimestamp(medication.start);
     String medDesc = medication.codes.get(0).display;
     String status = (medication.stop == 0L) ? "CURRENT" : "STOPPED";
+    medDesc = withDosage(medDesc, medication);
     if (stat) {
       if (medication.reasons == null || medication.reasons.isEmpty()) {
         textRecord.add("  " + medTime + "[" + status + "] : " + medDesc);
@@ -715,6 +719,14 @@ public class TextExporter {
         textRecord.add("  " + medTime + " : " + medDesc + " for " + reason);
       }
     }
+  }
+
+  private static String withDosage(String description, Medication medication) {
+    if (!ExtraFields.enabled()) {
+      return description;
+    }
+    String dosage = ExtraFields.dosage(medication);
+    return dosage.isEmpty() ? description : description + " (" + dosage + ")";
   }
 
   /**
