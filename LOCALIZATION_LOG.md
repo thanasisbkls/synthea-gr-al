@@ -804,3 +804,8 @@ Found by reading both outputs (Greece 3,310 exams, Albania 2,060). Status is upd
 - **Tests:** `CoversTest.personInHospitalDoesNotAttendACover` (9 tests pass, and it fails without the change), checkstyle clean for the changed files.
 - **Docs:** `LOCALIZATION.md` 2.11, `COVERS_ISSUES.md`.
 
+## Flaky CSVExporterTest (user request, 2026-12-09)
+- **Problem:** `CSVExporterTest.testDeferredCSVExport` and `testCSVExportExcludes` failed in about 1 full run in 3 with "Missing resource files: allergies, covers". The test expects 19 files and forgives one missing file, `allergies.csv` (nobody in the 10 random people has an allergy). The covers work added a 20th kind of file, `covers.csv`, which is written only when covers are on, so two files were missing and the test failed whenever nobody had an allergy.
+- **Change:** the two tests no longer expect `covers.csv` (covers are off in them). No change to the exporter or its output.
+- **Check:** with the allergies file removed by hand, `testDeferredCSVExport` failed without the change and both tests pass with it. `testCSVExportExcludes` failed once in four reruns before the change.
+

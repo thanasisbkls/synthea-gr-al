@@ -103,6 +103,8 @@ public class CSVExporterTest {
     assertTrue(expectedExportFolder.exists() && expectedExportFolder.isDirectory());
 
     List<String> expectedResourceFiles = new ArrayList(CSVConstants.HEADER_LINE_MAP.keySet());
+    // covers.csv is written only when covers are on, and they are off here
+    expectedResourceFiles.remove(CSVConstants.COVER_KEY);
 
     int count = 0;
     for (File csvFile : expectedExportFolder.listFiles()) {
@@ -233,6 +235,8 @@ public class CSVExporterTest {
     boolean foundExpenses = false;
 
     List<String> expectedResourceFiles = new ArrayList(CSVConstants.HEADER_LINE_MAP.keySet());
+    // covers.csv is written only when covers are on, and they are off here
+    expectedResourceFiles.remove(CSVConstants.COVER_KEY);
     expectedResourceFiles.remove("patients");
     expectedResourceFiles.remove("medications");
     expectedResourceFiles.remove("payers");
