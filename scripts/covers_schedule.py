@@ -90,6 +90,7 @@ def build(country):
             routes.append((unit_id, route))
     # one slot (weekday and week pair) per route; every unit of the team must be free in it
     busy, schedule = set(), []
+    next_doctor = {u[0]: 0 for u in units}  # the doctors take turns, so that all of them go out
     unit_point = dict(units)
     for i, (unit_id, route) in enumerate(routes):
         size = TEAM_SIZES[i % len(TEAM_SIZES)]
@@ -98,6 +99,8 @@ def build(country):
             free = [d for d in range(1, DOCTORS + 1) if (unit_id, d, slot) not in busy]
             if len(free) < size:
                 continue
+            free.sort(key=lambda d: (d - 1 - next_doctor[unit_id]) % DOCTORS)
+            next_doctor[unit_id] = (next_doctor[unit_id] + size) % DOCTORS
             team = ["%s#%d" % (unit_id, d) for d in free[:size]]
             for d in free[:size]:
                 busy.add((unit_id, d, slot))

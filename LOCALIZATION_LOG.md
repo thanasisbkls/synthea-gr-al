@@ -809,3 +809,9 @@ Found by reading both outputs (Greece 3,310 exams, Albania 2,060). Status is upd
 - **Change:** the two tests no longer expect `covers.csv` (covers are off in them). No change to the exporter or its output.
 - **Check:** with the allergies file removed by hand, `testDeferredCSVExport` failed without the change and both tests pass with it. `testCSVExportExcludes` failed once in four reruns before the change.
 
+## P5: the doctors of the hospital take turns (user request, 2026-12-09)
+- **Problem:** the schedule always picked the first free doctors, so doctor 1 was on all 720 covers of a country, doctor 2 on 432, doctor 3 on 144 and doctors 4 to 6 on none (the busiest doctor examined 2,139 patients in the earlier 4,000-person Greece run).
+- **Change:** `scripts/covers_schedule.py` keeps a turn counter per hospital: each route takes the free doctors starting from the next one after the previous team, wrapping around. `schedule.csv` of both countries is rebuilt. Only the `TEAM` column changed (dates, times, villages and team sizes are the same).
+- **Check:** both countries: doctors 1 to 3 are on 288 covers each and doctors 4 to 6 on 144 each. A script test checks that all six go out, that none is on more than twice the covers of another, and that none is in two places at once (94 script tests pass). Village run (Greece, Ασπροκκλήσιον, 460 people): 378 exams, 0 doctor clashes. There is still one hospital per country and 6 doctors is an assumption.
+- **Docs:** `LOCALIZATION.md` 2.11, `COVERS_ISSUES.md`.
+

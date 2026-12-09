@@ -86,6 +86,16 @@ class CoversDataTest(unittest.TestCase):
             for key, routes in busy.items():
                 self.assertEqual(1, len(routes), key)
 
+    def test_all_the_doctors_of_the_hospital_go_out_and_none_does_much_more_than_the_others(self):
+        for cc in ("gr", "al"):
+            sites, schedule, providers, demo, zips = self.check(cc)
+            covers = defaultdict(int)
+            for r in schedule:
+                for member in r["TEAM"].split(";"):
+                    covers[member] += 1
+            self.assertEqual(6, len(covers), cc)
+            self.assertLessEqual(max(covers.values()), 2 * min(covers.values()), covers)
+
     def test_the_drive_between_stops_takes_half_an_hour_to_an_hour_and_a_half(self):
         for cc in ("gr", "al"):
             sites, schedule, providers, demo, zips = self.check(cc)
