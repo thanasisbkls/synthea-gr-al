@@ -74,6 +74,10 @@ public final class Covers {
   private static final String ACTIVE = "cover_exam_active";
   /** Attribute: the time of the exam inside the cover. */
   private static final String ACTIVE_START = "cover_exam_start";
+  /** Attribute: the start times of the steps in which the person had a cover exam. */
+  private static final String EXAM_STEPS = "cover_exam_steps";
+  /** How long after the start of its step the states of a cover exam have their time. */
+  private static final long EXAM_FLOW_MILLIS = TimeUnit.DAYS.toMillis(1);
   /** The share of older residents assumed when the attendance of a village is capped. */
   private static final double OLDER_SHARE = 0.25;
   /** The most known conditions that the description of a visit names. */
@@ -162,6 +166,8 @@ public final class Covers {
     final double olderFactor = Config.getAsDouble("generate.covers.older_factor", 2.5);
     /** The modules (by name) that run at a cover. */
     final Set<String> modules = new HashSet<>();
+    /** The submodules (by name) that are left out of a cover exam. */
+    final Set<String> skippedSubmodules = new HashSet<>();
   }
 
   /**
@@ -210,6 +216,11 @@ public final class Covers {
     for (String name : Config.get("generate.covers.modules", "").split(",")) {
       if (!name.trim().isEmpty()) {
         result.modules.add(name.trim());
+      }
+    }
+    for (String name : Config.get("generate.covers.skip_submodules", "").split(",")) {
+      if (!name.trim().isEmpty()) {
+        result.skippedSubmodules.add(name.trim());
       }
     }
     Map<String, Integer> visits = new HashMap<>();
@@ -287,6 +298,28 @@ public final class Covers {
   }
 
   /**
+   * Whether a time belongs to a cover exam of the person: modules that are held up by a procedure
+   * with a duration go on in a later step, with the time of the exam, so the exam does not end
+   * with its step.
+   * @param person the person
+   * @param time the time of a state
+   * @return true if the time is in the first day of a step in which the person had a cover exam
+   */
+  @SuppressWarnings("unchecked")
+  public static boolean inExam(Person person, long time) {
+    Object steps = person.attributes.get(EXAM_STEPS);
+    if (steps == null) {
+      return false;
+    }
+    for (Long from : (List<Long>) steps) {
+      if (time >= from && time < from + EXAM_FLOW_MILLIS) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
    * Whether a module may use the wellness visit that is going on. A module that needs tests or
    * imaging is kept out of a cover exam and waits for the next real wellness visit.
    * @param person the person
@@ -295,6 +328,17 @@ public final class Covers {
    */
   public static boolean moduleMayRun(Person person, String moduleName) {
     return !active(person) || schedule().modules.contains(moduleName);
+  }
+
+  /**
+   * Whether a submodule is left out of a cover exam. A screening such as the PHQ questionnaires
+   * and the Morse Fall Scale has steps that last until the next simulation step, so its results
+   * would be recorded after the exam was moved to the date of the cover.
+   * @param name the name of the submodule
+   * @return true if the submodule is skipped in a cover exam
+   */
+  public static boolean skipsSubmodule(String name) {
+    return schedule().skippedSubmodules.contains(name);
   }
 
   /**
@@ -308,6 +352,7 @@ public final class Covers {
    * @param from start of the step window, in milliseconds
    * @param to end of the step window (exclusive), in milliseconds
    */
+  @SuppressWarnings("unchecked")
   public static void begin(Person person, long from, long to) {
     if (!enabled() || person.hasCurrentEncounter()) {
       return;
@@ -358,6 +403,8 @@ public final class Covers {
         person.attributes.put(EncounterModule.ACTIVE_WELLNESS_ENCOUNTER, true);
         person.attributes.put(ACTIVE, cover.id);
         person.attributes.put(ACTIVE_START, start);
+        ((List<Long>) person.attributes.computeIfAbsent(EXAM_STEPS, k -> new ArrayList<Long>()))
+            .add(from);
         Immunizations.performEncounter(person, from);
         return;
       }

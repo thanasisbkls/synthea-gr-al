@@ -352,6 +352,7 @@ APPENDIX_PROPS = [
     ["generate.covers.attendance, age_minimum, older_age, older_factor, max_expected_attendees",
      "0.06, 5, 65, 2.5, 8", "common", "Covers"],
     ["generate.covers.modules", "empty: no module runs at a cover", "common", "Covers"],
+    ["generate.covers.skip_submodules", "empty", "common", "Covers"],
 ]
 
 APPENDIX_FILES = [
@@ -413,9 +414,9 @@ JAVA_CHANGES = [
      "the pre-telemedicine choice (ambulatory or emergency) when telemedicine is off"],
     ["helpers/Telemedicine", "allowedType (new)", "a virtual encounter becomes ambulatory when telemedicine is off"],
     ["engine/State", "Encounter.process", "the encounter type passes through Telemedicine.allowedType"],
-    ["modules/Covers (new)", "begin, end, moduleMayRun, referred, note, countExamined",
+    ["modules/Covers (new)", "begin, end, moduleMayRun, inExam, skipsSubmodule, referred, note, countExamined",
      "community covers: attendance, the cover exam as a wellness encounter, description"],
-    ["engine/State", "run, isClinicalTest (new), Encounter.process", "laboratory, report and imaging states are skipped in a cover exam; a module that needs tests waits for the next wellness visit"],
+    ["engine/State", "run, isClinicalTest (new), isSkippedSubmodule (new), Encounter.process", "laboratory, report and imaging states and the screening submodules are skipped in a cover exam; a module that needs tests waits for the next wellness visit"],
     ["engine/Generator", "updatePerson", "calls Covers.begin before and Covers.end after the modules of each step, and sorts the encounters of an attendee"],
     ["world/concepts/HealthRecord", "Encounter.coverId, coverNote, sortEncounters, currentEncounter, lastWellnessEncounter",
      "cover fields; a finished cover exam does not take entries that no encounter claims, and does not count as the last wellness visit"],

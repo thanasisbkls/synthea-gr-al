@@ -783,3 +783,17 @@ Found by reading both outputs (Greece 3,310 exams, Albania 2,060). Status is upd
 - **Tests:** `CoversTest.coverAddsNoClinicalRulesOfItsOwn` replaces the referral and diagnosis tests (7 tests pass), checkstyle clean for the changed files.
 - **Docs:** `LOCALIZATION.md` 2.11, `COVERS_SPEC.md`, `CLAUDE.md`, `build_report.py`.
 
+## P2: diagnoses at covers (user decision, 2026-12-09)
+- **Question:** should the conditions a person already has be coded at a cover exam? The owner said a diagnosis of the application is a condition diagnosed at that visit, not the history the doctor sees.
+- **Decision:** no code change. Diagnoses at a cover are only what the modules diagnose at the exam, as in Synthea. The known conditions stay as text in the note. P2 and M8 are accepted limits (L6).
+- **Measured** (Greece, village Ασπροκκλήσιον, 460 people): 2 diagnoses in 378 exams (asthma, severe obesity), known conditions listed in 355 exams (about 5 each).
+- **Docs:** `COVERS_ISSUES.md`, `LOCALIZATION.md` 2.11 (limits).
+
+## P6: screening questionnaires are left out of a cover (user decision, 2026-12-09)
+- **Problem:** the PHQ and Morse screenings have steps that last into the next simulation step. Their later states (the results) were recorded with the time of the original step, before the cover exam (moved to the cover date), so they went to an older visit of the person, or were lost. Letting the reports through was tested and only moved the results to the older visit.
+- **Decision:** option 3, leave the two screenings out of a cover exam.
+- **Change:** `generate.covers.skip_submodules` (`encounter/depression_screening`, `encounter/fall_risk_screening`). `State.run` skips a `CallSubmodule` of the list when it starts at the time of a cover exam, and the laboratory skip uses the same test: `Covers.inExam(person, time)` is true in the first day of a step with a cover exam, so it also covers a module that goes on in a later step. A submodule already running from an ordinary visit is not cut short (a first try that skipped by step made 63 stray screenings of ordinary visits).
+- **Check:** unit test with covers every week (40 people): screenings of ordinary visits dated more than a day after their visit: 0 with covers off, 1,810 of 2,467 with covers and no skip, 0 of 707 with the skip. Village run (Greece, Ασπροκκλήσιον, 460 people): no procedure and no PHQ or Morse result at covers.
+- **Tests:** `CoversTest.screeningsAreLeftOutOfACoverAndNothingStraysToOlderVisits` (8 tests pass), checkstyle clean for the changed files.
+- **Docs:** `LOCALIZATION.md` 2.11, `COVERS_ISSUES.md`, `build_report.py`.
+

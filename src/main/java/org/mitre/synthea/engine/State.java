@@ -231,10 +231,15 @@ public abstract class State implements Cloneable, Serializable {
     if (terminateOnDeath && !person.alive(time)) {
       return false;
     }
-    if (this.entered == null) {
+    boolean starting = this.entered == null;
+    if (starting) {
       this.entered = time;
     }
-    boolean exit = Covers.active(person) && isClinicalTest() ? true : process(person, time);
+    // what a cover exam leaves out is decided by the time of the state, not by the step: a module
+    // that was held up by a procedure goes on in a later step with the time of the exam, and a
+    // submodule that is already running (started at an ordinary visit) is never cut short
+    boolean exit = Covers.inExam(person, time) && (isClinicalTest()
+        || starting && isSkippedSubmodule()) ? true : process(person, time);
 
     if (exit) {
       // Delayable states return a special value for exited,
@@ -268,6 +273,15 @@ public abstract class State implements Cloneable, Serializable {
       category = ((MultiObservation) this).category;
     }
     return "laboratory".equals(category) || "imaging".equals(category);
+  }
+
+  /**
+   * Whether the state calls a submodule that a cover exam leaves out
+   * (generate.covers.skip_submodules).
+   */
+  private boolean isSkippedSubmodule() {
+    return this instanceof CallSubmodule
+        && Covers.skipsSubmodule(((CallSubmodule) this).submodule);
   }
 
   public String toString() {

@@ -63,6 +63,7 @@ public class CoversTest {
     Config.set(Covers.SITES_FILE, "");
     Config.set("generate.covers.attendance", "0.06");
     Config.set("generate.covers.modules", "");
+    Config.set("generate.covers.skip_submodules", "");
     Covers.reset();
   }
 
@@ -226,6 +227,47 @@ public class CoversTest {
     }
     assertTrue("covers", checkups > 0);
     assertTrue("the modules ran at the covers", withModules > 0);
+  }
+
+  @Test
+  public void screeningsAreLeftOutOfACoverAndNothingStraysToOlderVisits() throws Exception {
+    Generator g = generator();
+    writeCovers(Provider.getProviderList().get(0), 600);
+    Config.set("generate.covers.modules", "Wellness Encounters Module,Hypertension Module,"
+        + "Asthma Module,Bronchitis Module,Ear Infections Module");
+    Config.set("generate.covers.skip_submodules",
+        "encounter/fall_risk_screening,encounter/depression_screening");
+    Covers.reset();
+    int exams = 0;
+    int screeningsElsewhere = 0;
+    for (int i = 0; i < PEOPLE; i++) {
+      Person person = g.generatePerson(i, 1000L + i);
+      for (Encounter e : person.record.encounters) {
+        if (e.coverId == null) {
+          continue;
+        }
+        exams++;
+        for (HealthRecord.Procedure p : e.procedures) {
+          assertTrue("no screening at a cover " + p.codes.get(0).display, !isScreening(p));
+        }
+      }
+      for (Encounter e : person.record.encounters) {
+        for (HealthRecord.Procedure p : e.procedures) {
+          if (e.coverId == null && isScreening(p)) {
+            screeningsElsewhere++;
+            assertTrue("a screening is recorded in the visit it belongs to",
+                p.start < e.start + TimeUnit.DAYS.toMillis(1));
+          }
+        }
+      }
+    }
+    assertTrue("covers", exams > 0);
+    assertTrue("ordinary visits keep their screenings", screeningsElsewhere > 0);
+  }
+
+  private static boolean isScreening(HealthRecord.Procedure procedure) {
+    String display = procedure.codes.get(0).display;
+    return display.contains("Depression screening") || display.contains("Morse Fall Scale");
   }
 
   @Test
