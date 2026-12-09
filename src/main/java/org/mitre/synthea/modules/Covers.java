@@ -24,7 +24,6 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import org.mitre.synthea.engine.State;
 import org.mitre.synthea.helpers.Config;
 import org.mitre.synthea.helpers.DefaultRandomNumberGenerator;
 import org.mitre.synthea.helpers.SimpleCSV;
@@ -48,16 +47,16 @@ import org.mitre.synthea.world.concepts.VitalSign;
  * of the record, started before the modules of the step run ({@link #begin}) and finished after
  * them ({@link #end}). The modules listed in {@code generate.covers.modules} run in it as at any
  * check-up: they diagnose, prescribe and vaccinate. Laboratory tests, reports and imaging are left
- * out, and the other modules wait for the next real wellness visit. The doctor adds the vital
- * signs that no module recorded, findings, a referral to the hospital and a description.
+ * out, and the other modules wait for the next real wellness visit. Diagnoses, prescriptions,
+ * vaccinations and referrals come only from what those modules do. The doctor adds the vital
+ * signs that no module recorded and a description.
  *
  * <p>Covers are off unless {@code generate.covers.schedule_file} is set. The sites file has the
  * columns VILLAGE, AREA, MUNICIPALITY, EXAMLOCATION, LAT, LON, POPULATION, FACILITY (the id of a
  * provider). The schedule file has DATE, START, END (local time), VILLAGE, ROUTE and TEAM (the
  * doctors of the team, written HOSPITAL#n for doctor n of a hospital). Further properties:
  * {@code generate.covers.timezone}, {@code attendance}, {@code age_minimum}, {@code older_age},
- * {@code older_factor}, {@code max_expected_attendees}, {@code modules}, {@code conditions_file},
- * {@code findings_file}, {@code findings_age_minimum} and the {@code referral_*} settings.
+ * {@code older_factor}, {@code max_expected_attendees} and {@code modules}.
  */
 public final class Covers {
   /** Property: the sites file. */
@@ -71,16 +70,10 @@ public final class Covers {
   /** SNOMED CT: encounter for check up. */
   public static final Code EXAM = new Code("SNOMED-CT", "185349003",
       "Encounter for check up (procedure)");
-  /** SNOMED CT: patient referral. */
-  public static final Code REFERRAL = new Code("SNOMED-CT", "3457005", "Patient referral");
   /** Attribute: the id of the cover whose exam is going on. */
   private static final String ACTIVE = "cover_exam_active";
   /** Attribute: the time of the exam inside the cover. */
   private static final String ACTIVE_START = "cover_exam_start";
-  /** Attribute: the seed of the random numbers of the exam. */
-  private static final String ACTIVE_SEED = "cover_exam_seed";
-  /** Attribute: the time of the last referral made at a cover. */
-  private static final String LAST_REFERRAL = "cover_last_referral";
   /** The share of older residents assumed when the attendance of a village is capped. */
   private static final double OLDER_SHARE = 0.25;
   /** The most known conditions that the description of a visit names. */
@@ -167,43 +160,8 @@ public final class Covers {
     final int ageMinimum = Config.getAsInteger("generate.covers.age_minimum", 5);
     final int olderAge = Config.getAsInteger("generate.covers.older_age", 65);
     final double olderFactor = Config.getAsDouble("generate.covers.older_factor", 2.5);
-    final int findingsAge = Config.getAsInteger("generate.covers.findings_age_minimum", 18);
-    final int referralMinDays = Config.getAsInteger("generate.covers.referral_days_min", 7);
-    final int referralMaxDays = Config.getAsInteger("generate.covers.referral_days_max", 21);
-    final int referralGapDays = Config.getAsInteger("generate.covers.referral_gap_days", 180);
-    /** Conditions a doctor diagnoses at a cover (primary codes). */
-    final Set<String> diagnosable = new HashSet<>();
-    /** Pending conditions that call for a referral to the hospital (primary codes). */
-    final Set<String> referable = new HashSet<>();
-    /** The names of the conditions in the conditions file, by primary code. */
-    final Map<String, String> conditionNames = new HashMap<>();
     /** The modules (by name) that run at a cover. */
     final Set<String> modules = new HashSet<>();
-    /** Findings from the vital signs. */
-    final List<Finding> findings = new ArrayList<>();
-  }
-
-  /** One rule that turns a vital sign into a finding. */
-  private static final class Finding {
-    final Code code;
-    final VitalSign vital;
-    final boolean above;
-    final boolean inclusive;
-    final double value;
-
-    Finding(Map<String, String> row) {
-      code = new Code("SNOMED-CT", row.get("CODE"), row.get("FINDING"));
-      vital = VitalSign.valueOf(row.get("VITAL"));
-      String compare = row.get("COMPARE");
-      above = compare.startsWith(">");
-      inclusive = compare.endsWith("=");
-      value = Double.parseDouble(row.get("VALUE"));
-    }
-
-    boolean applies(double measured) {
-      return above ? (inclusive ? measured >= value : measured > value)
-          : (inclusive ? measured <= value : measured < value);
-    }
   }
 
   /**
@@ -249,23 +207,9 @@ public final class Covers {
     for (Provider provider : Provider.getProviderList()) {
       providers.put(provider.id, provider);
     }
-    String conditionsFile = Config.get("generate.covers.conditions_file", "");
-    if (!conditionsFile.isEmpty()) {
-      for (Map<String, String> row : read(conditionsFile)) {
-        ("DIAGNOSE".equals(row.get("ACTION")) ? result.diagnosable : result.referable)
-            .add(row.get("CODE"));
-        result.conditionNames.put(row.get("CODE"), row.get("CONDITION"));
-      }
-    }
     for (String name : Config.get("generate.covers.modules", "").split(",")) {
       if (!name.trim().isEmpty()) {
         result.modules.add(name.trim());
-      }
-    }
-    String findingsFile = Config.get("generate.covers.findings_file", "");
-    if (!findingsFile.isEmpty()) {
-      for (Map<String, String> row : read(findingsFile)) {
-        result.findings.add(new Finding(row));
       }
     }
     Map<String, Integer> visits = new HashMap<>();
@@ -414,7 +358,6 @@ public final class Covers {
         person.attributes.put(EncounterModule.ACTIVE_WELLNESS_ENCOUNTER, true);
         person.attributes.put(ACTIVE, cover.id);
         person.attributes.put(ACTIVE_START, start);
-        person.attributes.put(ACTIVE_SEED, random.randInt(Integer.MAX_VALUE));
         Immunizations.performEncounter(person, from);
         return;
       }
@@ -423,8 +366,8 @@ public final class Covers {
 
   /**
    * Finish the cover exam: the encounter, which the modules recorded at the time of the step, is
-   * moved to the time of the cover, and the doctor adds what the exam shows: the vital signs the
-   * modules did not record, findings, a referral to the hospital, and a description.
+   * moved to the time of the cover, and the doctor adds the vital signs the modules did not
+   * record and a description of the visit.
    *
    * @param person the person, after the modules of the step ran and the encounter ended
    */
@@ -434,7 +377,6 @@ public final class Covers {
       return;
     }
     long start = (Long) person.attributes.remove(ACTIVE_START);
-    int seed = (Integer) person.attributes.remove(ACTIVE_SEED);
     Schedule s = schedule();
     Encounter encounter = null;
     for (int i = person.record.encounters.size() - 1; i >= 0 && encounter == null; i--) {
@@ -445,7 +387,6 @@ public final class Covers {
     if (encounter == null) {
       return;
     }
-    DefaultRandomNumberGenerator random = new DefaultRandomNumberGenerator(seed);
     long time = encounter.start;
     List<String> known = new ArrayList<>();
     for (HealthRecord.Entry condition : person.record.present.values()) {
@@ -461,18 +402,6 @@ public final class Covers {
       known.add(more + " more");
     }
 
-    // conditions that exist but wait for a later visit, and that need no test to diagnose
-    if (!s.diagnosable.isEmpty()) {
-      State.diagnosePending(person, time, s.diagnosable);
-    }
-    List<String> reasons = new ArrayList<>();
-    if (!s.referable.isEmpty()) {
-      for (String code : State.pendingConditions(person, s.referable)) {
-        reasons.add(s.conditionNames.get(code).replaceAll(" \\(.*\\)$", "").toLowerCase());
-      }
-    }
-    boolean referral = !reasons.isEmpty();
-
     // everything the modules recorded in the step is moved to the time of the cover
     long delta = start - time;
     shift(encounter, delta);
@@ -480,27 +409,6 @@ public final class Covers {
     encounter.stop = start + VISIT_MILLIS;
 
     addMissingVitals(person, encounter, time);
-    List<String> found = new ArrayList<>();
-    if (person.ageInYears(start) >= s.findingsAge) {
-      Set<String> seen = new HashSet<>();
-      for (Finding finding : s.findings) {
-        if (finding.applies(person.getVitalSign(finding.vital, time))
-            && seen.add(finding.code.code)) {
-          HealthRecord.Observation observation = encounter.addObservation(
-              start, finding.code.code, "present", finding.code.display);
-          observation.codes.clear();
-          observation.codes.add(finding.code);
-          observation.category = "exam";
-          found.add(finding.code.display.replaceAll(" \\(.*\\)$", "").toLowerCase());
-        }
-      }
-      // a raised reading that no module diagnosed is confirmed at the hospital
-      if (!found.isEmpty() && encounter.conditions.isEmpty()) {
-        reasons.addAll(found);
-        referral = true;
-      }
-    }
-
     StringBuilder note = new StringBuilder();
     note.append("Community cover exam in ").append(s.byId.get(id).village).append(". ");
     note.append(String.format("Blood pressure %.0f/%.0f mmHg; heart rate %.0f per minute; "
@@ -511,7 +419,6 @@ public final class Covers {
         person.getVitalSign(VitalSign.RESPIRATION_RATE, time),
         person.getVitalSign(VitalSign.BMI, time)));
     appendList(note, "Known conditions", known);
-    appendList(note, "Findings", found);
     List<String> diagnosed = new ArrayList<>();
     for (HealthRecord.Entry condition : encounter.conditions) {
       diagnosed.add(condition.codes.get(0).display);
@@ -527,13 +434,45 @@ public final class Covers {
       vaccines.add(immunization.codes.get(0).display);
     }
     appendList(note, "Vaccinated", vaccines);
-    if (referral) {
-      referral = refer(person, encounter, s, start, random);
-    }
-    note.append(referral ? "Referred to the hospital for further evaluation ("
-        + String.join(", ", reasons) + ")." : "No referral.");
-    encounter.coverReferred = referral;
     encounter.coverNote = note.toString();
+  }
+
+  /**
+   * The referrals of a cover exam: the referral procedures that a module recorded in it. A module
+   * may record a procedure in a later step, so this is read when the record is exported.
+   */
+  private static List<String> referrals(Encounter encounter) {
+    List<String> referrals = new ArrayList<>();
+    for (HealthRecord.Procedure procedure : encounter.procedures) {
+      String display = procedure.codes.get(0).display;
+      if (display.toLowerCase().contains("referral")) {
+        referrals.add(display.replaceAll(" \\(.*\\)$", "").toLowerCase());
+      }
+    }
+    return referrals;
+  }
+
+  /**
+   * Whether a module referred the person at the cover exam.
+   * @param encounter the cover exam
+   * @return true if the exam has a referral procedure
+   */
+  public static boolean referred(Encounter encounter) {
+    return !referrals(encounter).isEmpty();
+  }
+
+  /**
+   * The description of a cover exam, with its referrals.
+   * @param encounter the cover exam
+   * @return the description, or null if the encounter is not a cover exam
+   */
+  public static String note(Encounter encounter) {
+    if (encounter.coverNote == null) {
+      return null;
+    }
+    List<String> referrals = referrals(encounter);
+    return encounter.coverNote + (referrals.isEmpty() ? "No referral."
+        : "Referred for further evaluation (" + String.join(", ", referrals) + ").");
   }
 
   private static void appendList(StringBuilder note, String title, List<String> items) {
@@ -610,29 +549,6 @@ public final class Covers {
   }
 
   /**
-   * Refer the person to the hospital: a "patient referral" procedure in the cover encounter and a
-   * date, one to three weeks later, from which the person goes to the hospital. A person who has
-   * been referred lately or who is still waiting for the hospital is not referred again.
-   */
-  private static boolean refer(Person person, Encounter encounter, Schedule s, long start,
-      DefaultRandomNumberGenerator random) {
-    Object last = person.attributes.get(LAST_REFERRAL);
-    if (person.attributes.containsKey(EncounterModule.COVER_REFERRAL)
-        || (last != null && start - (Long) last < TimeUnit.DAYS.toMillis(s.referralGapDays))) {
-      return false;
-    }
-    HealthRecord.Procedure procedure = person.record.new Procedure(start, "Patient referral");
-    procedure.codes.add(REFERRAL);
-    procedure.stop = start + VISIT_MILLIS;
-    encounter.procedures.add(procedure);
-    encounter.claim.addLineItem(procedure);
-    int days = s.referralMinDays + random.randInt(s.referralMaxDays - s.referralMinDays + 1);
-    person.attributes.put(EncounterModule.COVER_REFERRAL, start + TimeUnit.DAYS.toMillis(days));
-    person.attributes.put(LAST_REFERRAL, start);
-    return true;
-  }
-
-  /**
    * Count the cover visits of a person on their covers: the attendees of each cover, and those
    * who were referred to the hospital. Call it once per person, when the record is exported.
    *
@@ -645,7 +561,7 @@ public final class Covers {
         continue;
       }
       cover.examined.incrementAndGet();
-      if (encounter.coverReferred) {
+      if (referred(encounter)) {
         cover.evaluation.incrementAndGet();
       }
     }

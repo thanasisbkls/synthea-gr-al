@@ -1,7 +1,0 @@
-CODE,FINDING,VITAL,COMPARE,VALUE
-24184005,Finding of increased blood pressure (finding),SYSTOLIC_BLOOD_PRESSURE,>=,140
-24184005,Finding of increased blood pressure (finding),DIASTOLIC_BLOOD_PRESSURE,>=,90
-248342006,Underweight (finding),BMI,<,18.5
-3424008,Tachycardia (finding),HEART_RATE,>,100
-48867003,Bradycardia (finding),HEART_RATE,<,50
-271823003,Tachypnea (finding),RESPIRATION_RATE,>,20

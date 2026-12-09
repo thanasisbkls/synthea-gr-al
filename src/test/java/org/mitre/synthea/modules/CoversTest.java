@@ -63,8 +63,6 @@ public class CoversTest {
     Config.set(Covers.SITES_FILE, "");
     Config.set("generate.covers.attendance", "0.06");
     Config.set("generate.covers.modules", "");
-    Config.set("generate.covers.conditions_file", "");
-    Config.set("generate.covers.findings_file", "");
     Covers.reset();
   }
 
@@ -297,96 +295,40 @@ public class CoversTest {
     return field.getDouble(cover);
   }
 
-  private static final String[] CHRONIC_CODES = {"195967001", "233678006", "446096008",
-      "232353008", "367498001", "24079001", "40275004", "239872002", "239873007", "201834006",
-      "195662009", "75498004", "444814009", "36971009", "40055000", "10509002", "65363002",
-      "384709000", "44465007", "70704007", "14760008", "90560007"};
-
-  private void writeRules(boolean diagnose, boolean everyoneIsAFinding) throws Exception {
-    File conditions = tempFolder.newFile();
-    StringBuilder text = new StringBuilder("CODE,CONDITION,ACTION\n");
-    if (diagnose) {
-      for (String code : CHRONIC_CODES) {
-        text.append(code).append(",x,DIAGNOSE\n");
-      }
-    }
-    Files.write(conditions.toPath(), text.toString().getBytes(StandardCharsets.UTF_8));
-    File findings = tempFolder.newFile();
-    Files.write(findings.toPath(), ("CODE,FINDING,VITAL,COMPARE,VALUE\n"
-        + (everyoneIsAFinding ? "24184005,Finding of increased blood pressure (finding),"
-            + "SYSTOLIC_BLOOD_PRESSURE,>=,0\n" : "")).getBytes(StandardCharsets.UTF_8));
-    Config.set("generate.covers.conditions_file", conditions.getPath());
-    Config.set("generate.covers.findings_file", findings.getPath());
+  @Test
+  public void coverAddsNoClinicalRulesOfItsOwn() throws Exception {
+    Generator g = generator();
+    writeCovers(Provider.getProviderList().get(0), 600);
+    Config.set("generate.covers.modules", "Wellness Encounters Module,Hypertension Module,"
+        + "Asthma Module,Bronchitis Module,Ear Infections Module");
     Covers.reset();
-  }
-
-  @Test
-  public void referralFollowsAFinding() throws Exception {
-    Generator g = generator();
-    writeCovers(Provider.getProviderList().get(0), 600);
-    writeRules(false, true);
-    int referred = 0;
-    for (int i = 0; i < PEOPLE; i++) {
-      Person person = g.generatePerson(i, 1000L + i);
-      List<Encounter> visits = new ArrayList<>();
-      List<Encounter> hospital = new ArrayList<>();
-      for (Encounter e : person.record.encounters) {
-        if (e.coverId != null) {
-          visits.add(e);
-        } else if ("Referral from community cover".equals(e.name)) {
-          hospital.add(e);
-        }
-      }
-      for (Encounter e : visits) {
-        assertTrue(e.coverNote.startsWith("Community cover exam in " + town));
-        assertTrue(e.coverNote, e.coverNote.contains("Blood pressure"));
-        if (e.coverReferred) {
-          referred++;
-          assertEquals(1, e.procedures.size());
-          assertTrue(e.coverNote.contains("Referred to the hospital for further evaluation ("));
-          assertTrue(e.observations.stream()
-              .anyMatch(o -> o.codes.get(0).code.equals("24184005")));
-        } else {
-          assertTrue(e.coverNote.endsWith("No referral."));
-        }
-      }
-      long referrals = visits.stream().filter(e -> e.coverReferred).count();
-      assertTrue("a referral is followed by one hospital visit at most",
-          hospital.size() <= referrals);
-      for (Encounter e : hospital) {
-        assertEquals("outpatient", e.type);
-      }
-    }
-    assertTrue("people were referred", referred > 0);
-  }
-
-  @Test
-  public void doctorDiagnosesWhatNeedsNoTest() throws Exception {
-    Generator g = generator();
-    writeCovers(Provider.getProviderList().get(0), 600);
-    writeRules(true, false);
-    int diagnosedAtCover = 0;
+    int exams = 0;
     for (int i = 0; i < PEOPLE; i++) {
       Person person = g.generatePerson(i, 1000L + i);
       for (Encounter e : person.record.encounters) {
+        if ("Referral from community cover".equals(e.name)) {
+          throw new AssertionError("a cover causes no hospital visit of its own");
+        }
         if (e.coverId == null) {
           continue;
         }
-        for (org.mitre.synthea.world.concepts.HealthRecord.Entry c : e.conditions) {
-          diagnosedAtCover++;
-          assertEquals(e.start, c.start);
-          assertTrue(e.coverNote.contains("Diagnosed: "));
-          for (Encounter other : person.record.encounters) {
-            for (org.mitre.synthea.world.concepts.HealthRecord.Entry again : other.conditions) {
-              if (again != c && again.codes.get(0).code.equals(c.codes.get(0).code)
-                  && again.start >= c.start && (c.stop == 0 || again.start < c.stop)) {
-                throw new AssertionError("recorded twice while active: " + c.codes.get(0).code);
-              }
-            }
-          }
+        exams++;
+        assertTrue(e.coverNote.startsWith("Community cover exam in " + town));
+        assertTrue(e.coverNote, e.coverNote.contains("Blood pressure"));
+        for (Observation o : e.observations) {
+          assertTrue("no finding of the project", !"exam".equals(o.category));
         }
+        boolean referral = false;
+        for (HealthRecord.Procedure p : e.procedures) {
+          assertTrue("no referral of the project", !"3457005".equals(p.codes.get(0).code));
+          referral |= p.codes.get(0).display.toLowerCase().contains("referral");
+        }
+        assertEquals(referral, Covers.referred(e));
+        assertTrue(Covers.note(e), referral
+            ? Covers.note(e).contains("Referred for further evaluation (")
+            : Covers.note(e).endsWith("No referral."));
       }
     }
-    assertTrue("a doctor diagnosed something at a cover", diagnosedAtCover > 0);
+    assertTrue("covers", exams > 0);
   }
 }

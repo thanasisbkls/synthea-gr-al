@@ -827,8 +827,6 @@ public class HealthRecord implements Serializable {
     public String coverId;
     /** For a cover exam: the doctor's description of the visit. */
     public String coverNote;
-    /** For a cover exam: whether the patient was referred to the hospital. */
-    public boolean coverReferred;
     /** Indicates whether the encounter has ended. */
     public boolean ended;
     /** Time when the encounter ended. */

@@ -352,8 +352,6 @@ APPENDIX_PROPS = [
     ["generate.covers.attendance, age_minimum, older_age, older_factor, max_expected_attendees",
      "0.06, 5, 65, 2.5, 8", "common", "Covers"],
     ["generate.covers.modules", "empty: no module runs at a cover", "common", "Covers"],
-    ["generate.covers.conditions_file, findings_file, findings_age_minimum", "empty, empty, 18", "common", "Covers"],
-    ["generate.covers.referral_days_min, referral_days_max, referral_gap_days", "7, 21, 180", "common", "Covers"],
 ]
 
 APPENDIX_FILES = [
@@ -415,14 +413,11 @@ JAVA_CHANGES = [
      "the pre-telemedicine choice (ambulatory or emergency) when telemedicine is off"],
     ["helpers/Telemedicine", "allowedType (new)", "a virtual encounter becomes ambulatory when telemedicine is off"],
     ["engine/State", "Encounter.process", "the encounter type passes through Telemedicine.allowedType"],
-    ["engine/State", "pendingConditions (new), diagnosePending (new), allStates (new)",
-     "conditions that exist but wait for a visit, and their diagnosis at a cover"],
-    ["modules/EncounterModule", "process, COVER_REFERRAL (new)", "the hospital visit that follows a referral at a cover"],
-    ["modules/Covers (new)", "begin, end, moduleMayRun, refer, countExamined",
-     "community covers: attendance, the cover exam as a wellness encounter, findings, referral, description"],
+    ["modules/Covers (new)", "begin, end, moduleMayRun, referred, note, countExamined",
+     "community covers: attendance, the cover exam as a wellness encounter, description"],
     ["engine/State", "run, isClinicalTest (new), Encounter.process", "laboratory, report and imaging states are skipped in a cover exam; a module that needs tests waits for the next wellness visit"],
     ["engine/Generator", "updatePerson", "calls Covers.begin before and Covers.end after the modules of each step, and sorts the encounters of an attendee"],
-    ["world/concepts/HealthRecord", "Encounter.coverId, coverNote, coverReferred, sortEncounters, currentEncounter, lastWellnessEncounter",
+    ["world/concepts/HealthRecord", "Encounter.coverId, coverNote, sortEncounters, currentEncounter, lastWellnessEncounter",
      "cover fields; a finished cover exam does not take entries that no encounter claims, and does not count as the last wellness visit"],
     ["world/geography/Location", "assignPoint", "jitter range from generate.geography.perturbation"],
     ["export/CSVConstants", "COVER_KEY, COVER_HEADER_LINE", "covers.csv"],

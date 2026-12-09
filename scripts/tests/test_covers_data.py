@@ -122,39 +122,5 @@ class CoversDataTest(unittest.TestCase):
             self.assertTrue(39.7 < float(r["LAT"]) < 40.0 and 19.95 < float(r["LON"]) < 20.32, r)
 
 
-class CoversRulesTest(unittest.TestCase):
-    def test_a_cover_diagnoses_22_conditions_that_modules_leave_waiting(self):
-        import json
-        rows = read("config", "common", "covers", "conditions.csv")
-        codes = [r["CODE"] for r in rows]
-        self.assertEqual(len(codes), len(set(codes)))
-        self.assertEqual({"DIAGNOSE", "REFER"}, {r["ACTION"] for r in rows})
-        self.assertEqual(22, sum(1 for r in rows if r["ACTION"] == "DIAGNOSE"))
-        waiting = set()
-        for root in ("src/main/resources/modules", "config/common/modules", "config/gr/modules",
-                     "config/al/modules"):
-            for path in glob.glob(os.path.join(ROOT, root, "**", "*.json"), recursive=True):
-                try:
-                    with open(path, encoding="utf-8") as f:
-                        states = json.load(f).get("states", {})
-                except ValueError:
-                    continue
-                for s in states.values():
-                    if s.get("type") == "ConditionOnset" and s.get("target_encounter"):
-                        waiting.update(c["code"] for c in s.get("codes", [])[:1])
-        self.assertFalse(set(codes) - waiting, "not a waiting condition of any module")
-
-    def test_findings_use_vital_signs_that_exist(self):
-        with open(os.path.join(ROOT, "src/main/java/org/mitre/synthea/world/concepts/VitalSign.java"),
-                  encoding="utf-8") as f:
-            source = f.read()
-        rows = read("config", "common", "covers", "findings.csv")
-        self.assertTrue(rows)
-        for r in rows:
-            self.assertIn(" " + r["VITAL"] + ",", source.replace(";", ","))
-            self.assertIn(r["COMPARE"], (">", ">=", "<", "<="))
-            float(r["VALUE"])
-
-
 if __name__ == "__main__":
     unittest.main()

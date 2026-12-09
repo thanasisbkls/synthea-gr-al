@@ -22,8 +22,6 @@ import org.mitre.synthea.world.concepts.HealthRecord.EncounterType;
  */
 public final class EncounterModule extends Module {
 
-  /** Attribute key: the time from which the person goes to the hospital after a cover exam. */
-  public static final String COVER_REFERRAL = "cover_referral_time";
   /** Attribute key for active wellness encounters. */
   public static final String ACTIVE_WELLNESS_ENCOUNTER = "active_wellness_encounter";
 
@@ -137,16 +135,8 @@ public final class EncounterModule extends Module {
     boolean startedEncounter = false;
     Encounter encounter = null;
 
-    Object referral = person.attributes.get(COVER_REFERRAL);
-    if (referral != null && time >= (Long) referral) {
-      // the hospital visit that a doctor of a community cover asked for
-      person.attributes.remove(COVER_REFERRAL);
-      encounter = createEncounter(person, time, EncounterType.OUTPATIENT,
-          ClinicianSpecialty.GENERAL_PRACTICE, ENCOUNTER_CHECKUP, name);
-      encounter.name = "Referral from community cover";
-      person.attributes.put(ACTIVE_WELLNESS_ENCOUNTER, true);
-      startedEncounter = true;
-    } else if (person.record.timeSinceLastWellnessEncounter(time)
+    // add a wellness encounter if this is the right time
+    if (person.record.timeSinceLastWellnessEncounter(time)
         >= recommendedTimeBetweenWellnessVisits(person, time)) {
       Code code = getWellnessVisitCode(person, time);
       encounter = createEncounter(person, time, EncounterType.WELLNESS,

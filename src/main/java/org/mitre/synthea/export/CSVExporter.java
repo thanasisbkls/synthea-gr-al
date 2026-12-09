@@ -483,7 +483,7 @@ public class CSVExporter {
     if (!ExtraFields.csvHeader(CSVConstants.ENCOUNTER_KEY).isEmpty()) {
       // COVER,COVER_NOTE
       s.append(',').append(encounter.coverId == null ? "" : encounter.coverId);
-      s.append(',').append(encounter.coverNote == null ? "" : clean(encounter.coverNote));
+      s.append(',').append(encounter.coverNote == null ? "" : clean(Covers.note(encounter)));
     }
 
     s.append(NEWLINE);

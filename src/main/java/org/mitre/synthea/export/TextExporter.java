@@ -15,6 +15,7 @@ import java.util.LinkedList;
 import java.util.List;
 
 import org.apache.commons.text.WordUtils;
+import org.mitre.synthea.modules.Covers;
 import org.mitre.synthea.world.agents.Clinician;
 import org.mitre.synthea.world.agents.Person;
 import org.mitre.synthea.world.concepts.HealthRecord.CarePlan;
@@ -435,7 +436,7 @@ public class TextExporter {
           + encounter.provider.name + " : Encounter for " + encounter.reason.display);
     }
     if (ExtraFields.enabled() && encounter.coverNote != null) {
-      textRecord.add("    Community cover: " + encounter.coverNote);
+      textRecord.add("    Community cover: " + Covers.note(encounter));
     }
   }
 
@@ -465,7 +466,7 @@ public class TextExporter {
 
     textRecord.add("Type: " + encounter.type);
     if (ExtraFields.enabled() && encounter.coverNote != null) {
-      textRecord.add("Community cover: " + encounter.coverNote);
+      textRecord.add("Community cover: " + Covers.note(encounter));
     }
     textRecord.add("   ");
 
