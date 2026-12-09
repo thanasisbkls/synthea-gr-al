@@ -341,6 +341,17 @@ public final class Covers {
     return schedule().skippedSubmodules.contains(name);
   }
 
+  /** Whether the person has another encounter during a quarter-hour that starts at a time. */
+  private static boolean busy(Person person, long start) {
+    for (Encounter other : person.record.encounters) {
+      if (other.start < start + VISIT_MILLIS
+          && start < Math.max(other.stop, other.start + VISIT_MILLIS)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   /**
    * Start the cover exam of a person who attends a cover that falls in this step, before the
    * modules of the step run. The exam is a real wellness encounter in the record, so the modules
@@ -377,14 +388,17 @@ public final class Covers {
       double p = s.attendance * (age >= s.olderAge ? s.olderFactor : 1.0) * cover.scale;
       if (random.rand() < p) {
         // a free quarter-hour of one doctor inside the exam period: a doctor sees one patient
-        // at a time, so a person who finds the cover full does not attend it
+        // at a time, and the person is in one place at a time, so a person who finds no free
+        // quarter-hour, or who is in hospital or at another visit, does not attend the cover
         int doctors = cover.team.size();
         int cells = (int) Math.max(1, (cover.stop - cover.start) / VISIT_MILLIS) * doctors;
         int first = random.randInt(cells);
         int cell = -1;
         for (int k = 0; k < cells && cell < 0; k++) {
-          if (cover.book((first + k) % cells)) {
-            cell = (first + k) % cells;
+          int candidate = (first + k) % cells;
+          long slot = cover.start + (long) (candidate / doctors) * VISIT_MILLIS;
+          if (!busy(person, slot) && cover.book(candidate)) {
+            cell = candidate;
           }
         }
         if (cell < 0) {

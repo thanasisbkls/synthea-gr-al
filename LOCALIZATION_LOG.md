@@ -797,3 +797,10 @@ Found by reading both outputs (Greece 3,310 exams, Albania 2,060). Status is upd
 - **Tests:** `CoversTest.screeningsAreLeftOutOfACoverAndNothingStraysToOlderVisits` (8 tests pass), checkstyle clean for the changed files.
 - **Docs:** `LOCALIZATION.md` 2.11, `COVERS_ISSUES.md`, `build_report.py`.
 
+## P4: a cover exam does not overlap a visit of the same person (user request, 2026-12-09)
+- **Problem:** a cover exam could fall in a hospital stay (or another visit) of the same person: 3 of about 5,400 exams in the 4,000-person runs (GR 2, AL 1). A stay recorded in an earlier week can last into the cover day, and the attendance check only asks whether an encounter is open at the start of the week.
+- **Change:** when a person books a slot (`Covers.begin`), a quarter-hour in which the person has another encounter is skipped (`Covers.busy`). If no quarter-hour is free the person does not attend that cover.
+- **Check** (Greece, village Ασπροκκλήσιον, 460 people): 378 exams, 0 overlapping another encounter, 0 doctor clashes. The case is too rare to appear in a small run, so it is covered by a unit test that puts a person in hospital on a cover day.
+- **Tests:** `CoversTest.personInHospitalDoesNotAttendACover` (9 tests pass, and it fails without the change), checkstyle clean for the changed files.
+- **Docs:** `LOCALIZATION.md` 2.11, `COVERS_ISSUES.md`.
+

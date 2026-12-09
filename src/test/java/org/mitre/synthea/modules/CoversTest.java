@@ -296,6 +296,44 @@ public class CoversTest {
   }
 
   @Test
+  public void personInHospitalDoesNotAttendACover() throws Exception {
+    Generator g = generator();
+    writeCovers(Provider.getProviderList().get(0), 2);
+    Config.set("generate.covers.attendance", "1.0");
+    Covers.reset();
+    Covers.Cover cover = Covers.all().get(0);
+    long from = cover.start - TimeUnit.HOURS.toMillis(2);
+    long to = cover.stop + TimeUnit.HOURS.toMillis(2);
+    // people without covers (the schedule is read again below), one in hospital and one not
+    Config.set(Covers.SCHEDULE_FILE, "");
+    Covers.reset();
+    List<Person> people = new ArrayList<>();
+    for (int i = 0; people.size() < 2 && i < PEOPLE; i++) {
+      Person person = g.generatePerson(i, 5000L + i);
+      if (person.alive(cover.start) && person.ageInYears(cover.start) >= 5) {
+        people.add(person);
+      }
+    }
+    assertEquals(2, people.size());
+    Encounter stay = people.get(0).record.encounterStart(cover.start - TimeUnit.HOURS.toMillis(1),
+        org.mitre.synthea.world.concepts.HealthRecord.EncounterType.INPATIENT);
+    stay.stop = cover.stop + TimeUnit.HOURS.toMillis(1);
+    stay.ended = true;
+    writeCovers(Provider.getProviderList().get(0), 2);
+    Config.set("generate.covers.attendance", "1.0");
+    Covers.reset();
+    for (Person person : people) {
+      person.attributes.put(Person.CITY, town);
+      Covers.begin(person, from, to);
+      Covers.end(person);
+    }
+    assertEquals("the person in hospital stays away", 0, people.get(0).record.encounters.stream()
+        .filter(e -> e.coverId != null).count());
+    assertEquals("the other person attends", 1, people.get(1).record.encounters.stream()
+        .filter(e -> e.coverId != null).count());
+  }
+
+  @Test
   public void everyCoverHasAStableIdAndVisitNumbers() throws Exception {
     generator();
     writeCovers(Provider.getProviderList().get(0), 5);
