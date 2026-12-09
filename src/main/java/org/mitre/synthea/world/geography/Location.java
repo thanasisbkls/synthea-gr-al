@@ -409,7 +409,8 @@ public class Location implements Serializable {
       // Precision within 0.001 degree is more or less a neighborhood or street.
       // Precision within 0.01 is a village or town
       // Precision within 0.1 is a large city
-      // generate.geography.perturbation (default 0.05, the upstream value) sets the range in degrees
+      // generate.geography.perturbation (default 0.05, the upstream value) sets the range
+      // in degrees
       double range = Config.getAsDouble("generate.geography.perturbation", 0.05);
       double dx = person.rand(-range, range);
       double dy = person.rand(-range, range);

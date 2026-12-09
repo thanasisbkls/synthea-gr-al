@@ -716,3 +716,49 @@ Upstream base: `synthetichealth/synthea` commit `5441eef` (20 Nov 2026).
 - **Check:** covers off against on (Greece, 100 patients) differ in no row apart from the added cover encounters and the known stop-time variation. 100-patient samples: Greece 110 examinations in 720 covers (maximum 2 per cover), Albania 49. The full-size attendance check of the first version (up to 17 per cover with 2,832 covers) was not repeated: the attendance cap is unchanged.
 - **Tests:** 93 script tests (teams are hospital doctors, drives 0.5 to 1.5 hours, 15 sites), `CoversTest`, checkstyle.
 
+## Covers diagnose simple conditions and refer to the hospital (user request, 2026-12-08)
+- **Request:** what is recorded at a cover must be meaningful: vitals, findings, the diseases a patient has, a description of the visit, and a real hospital visit when the doctor refers the patient. A doctor may diagnose what needs no labs or imaging. Decided with the user: covers may change the simulation (a diagnosis and a referral are real), labs and imaging happen at the hospital, attendance stays a flat probability by age, 22 conditions can be diagnosed at a cover.
+- **Spike** (read from the code): a module diagnoses or treats only at a wellness-flagged encounter, and the flag cannot be selective (every module would run its labs), so a cover does not open it. Instead 211 of the 297 conditions of the modules wait for a later visit (`ConditionOnset` with `target_encounter`), and those can be recorded at a cover. The other 86 (hypertension, type 2 diabetes, kidney disease stages, urinary infections, obesity, symptoms) are recorded by their module at its own visit, so a cover can only note a finding and refer.
+- **Change:** `config/common/covers/conditions.csv` (22 `DIAGNOSE`, 84 `REFER`) and `findings.csv`; `State.pendingConditions` and `diagnosePending` (all module histories are read from the person's attributes, as `person.history` holds only the last module); `Covers` diagnoses, notes findings, writes the description and refers; `EncounterModule` creates the outpatient hospital visit when the referral date arrives; `COVER_NOTE` column and a line in the text export; `EVALUATION` counts the referrals (it was a 30-day follow-up proxy).
+- **Found on the way:** the first run of the findings file failed on `SYSTOLIC` (the enum is `SYSTOLIC_BLOOD_PRESSURE`) and the first diagnosis code found nothing, because it read `person.history`, which holds only the last module that ran.
+- **Check** (Greece, 100 patients, covers off against on): everything before 2025 is identical for the 98 people present in both runs, 13 of the 98 differ afterwards. 100 cover visits, 28 referred (Albania 49 and 20). Diagnoses at a cover are rare: 1 in 274 visits in a 300-patient run, because most waiting conditions are recorded by their module at once. Referrals are mostly from findings (BMI and blood pressure). A 4,000-patient calibration check was not rerun (covers span only 2025 and 2026).
+- **Tests:** `CoversTest` (referral after a finding, diagnosis at a cover recorded once), 2 new script tests on the rules files (95 pass), checkstyle clean for the changed files.
+- **Docs:** `LOCALIZATION.md` 2.11, `COVERS_SPEC.md`, `CLAUDE.md`. The two draft files for review were folded into `conditions.csv` and removed.
+
+## Covers become a real wellness exam that the modules run in (user request, 2026-12-08)
+- **Request:** the first diagnoses at covers (a list of 22 conditions, rules from findings) were not robust. Let Synthea's own modules diagnose at a cover, with as many modules as can work without tests, and let the doctor prescribe, vaccinate and write medication.
+- **Spike:** a module's states after a wellness encounter record labs, reports and imaging in only a few modules: Hypertension and Wellness Encounters (its labs are optional checks), Asthma, Bronchitis and Ear Infections have none or can skip them, while Metabolic Syndrome, Ischemic Heart Disease, COPD and others need tests. 5 of the 19 modules that wait for a wellness visit take part (`generate.covers.modules`).
+- **Change:** `Covers.begin` opens a real wellness encounter before the modules of a step run and `Covers.end` moves it and everything in it to the time of the cover (the modules record at the step time) and adds missing vitals, findings, a referral and the description. `State.run` skips laboratory, report and imaging states in a cover exam and `State.Encounter.process` keeps modules that need tests out of it. `HealthRecord.currentEncounter` skips a finished cover exam, `lastWellnessEncounter` ignores it, `sortEncounters` puts the encounters of an attendee in order. The side list of cover encounters, the independent entry identifiers and the saving of the random state were removed (`Person`, `DefaultRandomNumberGenerator`, `HealthRecord` are back to upstream apart from the cover fields).
+- **Found on the way:** entries that no encounter claims attached themselves to the cover exam in later steps (a condition dated months after its cover, found by the first test), fixed in `currentEncounter`. Medication renewals are frequent: the check-in of a module at a wellness visit renews every chronic medication, so a cover renews them too.
+- **Check** (Greece, 100 patients, covers off against on): before 2025 everything is identical for the 97 people present in both runs, 19 of the 97 differ after it. Greece: 90 people examined in 720 covers (11 referred), Albania 48 (14 referred). 112 medications and 26 vaccines in Greece, no laboratory, report or imaging at a cover. Diagnoses at covers stay few (4 conditions in 257 visits in a 300-patient run): the people who attend have mostly been diagnosed already at their yearly wellness visits. The 4,000-patient calibration check was not rerun.
+- **Tests:** `CoversTest` rewritten (the encounters before the first cover are the same, cover exams are wellness encounters with all vital signs in time order, no laboratory, report or imaging, the modules take part, referral, a condition diagnosed once), 95 script tests, checkstyle.
+- **Docs:** `LOCALIZATION.md` 2.11, `COVERS_SPEC.md`, `CLAUDE.md`, the appendix tables of the report script.
+
+## Referral reason in the note and 4,000-person deliverables (user request, 2026-12-08)
+- **Change:** the cover note now gives the reason of a referral (the finding or the waiting condition). The deliverables `output/gr` and `output/al` are 4,000-person runs (the 100-person sample had 26 attendees and no diagnoses at covers).
+- **Check:** Greece 3,310 exams, 693 referred, 38 diagnosed. Albania 2,060 exams, 594 referred, 24 diagnosed. No lab, report or imaging at covers. Review found: the same doctor can have two patients at the same start time (390 in GR, 171 in AL), 2 and 1 exams overlap a hospital stay, 22% of adult exams show a raised blood pressure and most referrals are for it.
+
+## Review of the 4,000-person covers: open items (user request, 2026-12-08)
+Found by reading both outputs (Greece 3,310 exams, Albania 2,060). Status is updated when each is done.
+
+**Problems**
+- P1. The same doctor has two patients at the same start time (390 in GR, 171 in AL): the slot is drawn without looking at the doctor.
+- P2. Only about 1 exam in 100 has a coded diagnosis. Known conditions are only text in the note, so the visit has no coded diagnoses list for the application.
+- P3. Referral for raised blood pressure is made even for people already treated for hypertension (415 referrals in GR).
+- P4. Two GR exams and one AL exam overlap an emergency, urgent-care or inpatient visit of the same person.
+- P5. One hospital per country, so the same 3 doctors staff all 720 covers.
+
+**Missing for the application schema**
+- M1. Covers: no country column and no remarks.
+- M2. Patient visits: no recommendations, and the further evaluation reason exists only in the note.
+- M3. Observations: no body temperature at a cover.
+- M4. Hospitalizations: no discharge notes.
+- M5. Prescriptions: end date for 90% and dosage for 72% of cover prescriptions.
+- M6. Users: password, role, weight and height are not columns (weight and height are observations).
+
+**Limits**
+- L1. Albanian covers give only 13 vaccinations (the schedule is for children).
+- L2. The cover villages hold 1,400 to 1,500 people per country and about 70% attended.
+- L3. Some people attend up to 10 covers in two years.
+- L4. Covers run only in 2025 and 2026.
+- L5. Few new diagnoses by nature: people are diagnosed at their regular wellness visits.

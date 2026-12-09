@@ -777,6 +777,7 @@ public class Generator {
       healthInsuranceModule.process(person, time);
       // Process encounters.
       encounterModule.process(person, time);
+      Covers.begin(person, time, Math.min(time + timestep, stop));
 
       Iterator<Module> iter = person.currentModules.iterator();
       while (iter.hasNext()) {
@@ -787,7 +788,7 @@ public class Generator {
         }
       }
       encounterModule.endEncounterModuleEncounters(person, time);
-      Covers.process(person, time, Math.min(time + timestep, stop));
+      Covers.end(person);
       person.lastUpdated = time;
       HealthRecordEditors.getInstance().executeAll(person, person.record, time, timestep);
       time += timestep;
@@ -829,7 +830,9 @@ public class Generator {
     // If the person is dead, we need a death certificate.
     DeathModule.process(person, time);
     // Cover encounters join the record only now, after every module has run
-    person.record.mergeCoverEncounters();
+    if (Covers.enabled()) {
+      person.record.sortEncounters();
+    }
   }
 
   /**

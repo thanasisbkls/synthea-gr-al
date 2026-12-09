@@ -345,6 +345,15 @@ APPENDIX_PROPS = [
     ["generate.biometrics.override_file", "empty", "common", "BiometricsConfig"],
     ["lifecycle.adult_weight_gain_mode (in biometrics.yml)", "yearly", "common biometrics.yml", "LifecycleModule"],
     ["generate.telemedicine.enabled", "true", "common", "Telemedicine, Transition"],
+    ["generate.geography.perturbation", "0.05 (degrees)", "common (0.003)", "Location"],
+    ["generate.covers.schedule_file", "empty: covers off", "gr, al", "Covers"],
+    ["generate.covers.sites_file", "none", "gr, al", "Covers"],
+    ["generate.covers.timezone", "UTC", "gr, al", "Covers"],
+    ["generate.covers.attendance, age_minimum, older_age, older_factor, max_expected_attendees",
+     "0.06, 5, 65, 2.5, 8", "common", "Covers"],
+    ["generate.covers.modules", "empty: no module runs at a cover", "common", "Covers"],
+    ["generate.covers.conditions_file, findings_file, findings_age_minimum", "empty, empty, 18", "common", "Covers"],
+    ["generate.covers.referral_days_min, referral_days_max, referral_gap_days", "7, 21, 180", "common", "Covers"],
 ]
 
 APPENDIX_FILES = [
@@ -362,6 +371,9 @@ APPENDIX_FILES = [
     ["Deaths", "config/<cc>/death_risks.csv", "LifecycleModule, scripts/death_risks.py", "LifecycleModuleTest, test_death_risks.py"],
     ["Heart disease, smoking", "config/common and config/<cc>/synthea.properties", "CardiovascularDiseaseModule, LifecycleModule", "CardiovascularDiseaseModuleTest, LifecycleModuleTest"],
     ["Weight and BMI", "config/common/biometrics.yml", "BiometricsConfig, LifecycleModule", "BiometricsConfigTest, test_biometrics_override.py"],
+    ["Covers", "config/<cc>/covers/*.csv, config/common/covers/*.csv, config/<cc>/geography/*.csv (villages)",
+     "Covers, scripts/covers_schedule.py, scripts/albania_villages.py", "CoversTest, test_covers_data.py"],
+    ["Extra export fields", "config/common/rxnorm_forms.csv", "ExtraFields, scripts/rxnorm_forms.py", "ExtraFieldsTest"],
     ["Post-processing", "none", "scripts/postprocess.py", "test_postprocess.py"],
     ["Running", "compose.yaml, config/common/synthea.properties", "scripts/run_country.sh", "test_run_country.py"],
     ["This report", "LOCALIZATION.md", "scripts/build_report.py", "built-in checks"],
@@ -403,6 +415,22 @@ JAVA_CHANGES = [
      "the pre-telemedicine choice (ambulatory or emergency) when telemedicine is off"],
     ["helpers/Telemedicine", "allowedType (new)", "a virtual encounter becomes ambulatory when telemedicine is off"],
     ["engine/State", "Encounter.process", "the encounter type passes through Telemedicine.allowedType"],
+    ["engine/State", "pendingConditions (new), diagnosePending (new), allStates (new)",
+     "conditions that exist but wait for a visit, and their diagnosis at a cover"],
+    ["modules/EncounterModule", "process, COVER_REFERRAL (new)", "the hospital visit that follows a referral at a cover"],
+    ["modules/Covers (new)", "begin, end, moduleMayRun, refer, countExamined",
+     "community covers: attendance, the cover exam as a wellness encounter, findings, referral, description"],
+    ["engine/State", "run, isClinicalTest (new), Encounter.process", "laboratory, report and imaging states are skipped in a cover exam; a module that needs tests waits for the next wellness visit"],
+    ["engine/Generator", "updatePerson", "calls Covers.begin before and Covers.end after the modules of each step, and sorts the encounters of an attendee"],
+    ["world/concepts/HealthRecord", "Encounter.coverId, coverNote, coverReferred, sortEncounters, currentEncounter, lastWellnessEncounter",
+     "cover fields; a finished cover exam does not take entries that no encounter claims, and does not count as the last wellness visit"],
+    ["world/geography/Location", "assignPoint", "jitter range from generate.geography.perturbation"],
+    ["export/CSVConstants", "COVER_KEY, COVER_HEADER_LINE", "covers.csv"],
+    ["export/CSVExporter", "exportCovers, exportEncounter, export", "covers.csv, the COVER and COVER_NOTE columns, the counts per cover"],
+    ["export/CSVFileManager", "header and writer for the extra columns", "extra columns behind exporter.extra_fields"],
+    ["export/Exporter", "export", "writes covers.csv after the payers"],
+    ["export/ExtraFields (new)", "csvHeader, fatherFirstName, dosage, enabled", "father's name, dosage and the cover columns"],
+    ["export/TextExporter", "export, encounterReport, medication", "father's name, dosage and the cover description in the text files"],
 ]
 
 # ---------------------------------------------------------------- consistency checks
@@ -414,10 +442,10 @@ def git(*args):
 
 def check_java_and_properties():
     """Every Java class changed since upstream is in JAVA_CHANGES, and every new property in APPENDIX_PROPS."""
-    changed = [f for f in git("diff", "--name-only", "5441eef", "HEAD", "--", "src/main/java").split()]
+    changed = [f for f in git("diff", "--name-only", "5441eef", "--", "src/main/java").split()]
     listed = {row[0].split(" ")[0] for row in JAVA_CHANGES[1:]}
     missing = [f for f in changed if f.split("org/mitre/synthea/")[1][:-5] not in listed]
-    diff = git("diff", "5441eef", "HEAD", "--", "src/main/java")
+    diff = git("diff", "5441eef", "--", "src/main/java")
     keys = set(re.findall(r'^\+.*"((?:generate|lifecycle)\.[a-z_.0-9]+[a-z_0-9])"', diff, re.M))
     keys -= {"generate.lookup_tables"}  # upstream property, only moved
     props = " ".join(r[0] for r in APPENDIX_PROPS)

@@ -11,9 +11,11 @@ import java.nio.file.Files;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.After;
 import org.junit.Before;
@@ -27,6 +29,7 @@ import org.mitre.synthea.engine.Generator.GeneratorOptions;
 import org.mitre.synthea.helpers.Config;
 import org.mitre.synthea.world.agents.Person;
 import org.mitre.synthea.world.agents.Provider;
+import org.mitre.synthea.world.concepts.HealthRecord;
 import org.mitre.synthea.world.concepts.HealthRecord.Encounter;
 import org.mitre.synthea.world.concepts.HealthRecord.Observation;
 
@@ -46,31 +49,42 @@ public class CoversTest {
     Generator.DEFAULT_STATE = Config.get("test_state.default", "Massachusetts");
     TestHelper.exportOff();
     town = Config.get("test_town.default", "Bedford");
+    // other tests may leave this on, and then a person who dies is replaced by another one
+    onlyAlive = Config.get("generate.only_alive_patients");
+    Config.set("generate.only_alive_patients", "false");
     Covers.reset();
   }
 
   /** Switch covers off again. */
   @After
   public void tearDown() {
+    Config.set("generate.only_alive_patients", onlyAlive == null ? "false" : onlyAlive);
     Config.set(Covers.SCHEDULE_FILE, "");
     Config.set(Covers.SITES_FILE, "");
     Config.set("generate.covers.attendance", "0.06");
+    Config.set("generate.covers.modules", "");
+    Config.set("generate.covers.conditions_file", "");
+    Config.set("generate.covers.findings_file", "");
     Covers.reset();
   }
 
   /** The end of the simulated time, the same in every generator so that people are comparable. */
   private static final long NOW = 1_780_000_000_000L;
 
+  private static final int PEOPLE = 40;
+
+  private String onlyAlive;
+
   private Generator generator() {
     GeneratorOptions options = new GeneratorOptions();
     options.referenceTime = NOW;
     options.endTime = NOW;
-    options.population = 4;
+    options.population = 40;
     options.seed = 7;
     options.clinicianSeed = 7;
     options.city = town;
     options.overflow = false;
-    options.minAge = 20;
+    options.minAge = 5;
     options.maxAge = 80;
     return new Generator(options);
   }
@@ -97,15 +111,16 @@ public class CoversTest {
     Covers.reset();
   }
 
-  private static List<String> fingerprint(Person person) {
+  private static List<String> fingerprint(Person person, long before) {
     List<String> out = new ArrayList<>();
     for (Encounter e : person.record.encounters) {
-      if (e.coverId == null) {
-        out.add(e.start + "|" + e.type + "|" + e.codes.get(0).code + "|" + e.conditions.size()
-            + "|" + e.observations.size() + "|" + e.medications.size() + "|" + e.procedures.size()
-            + "|" + e.uuid);
+      if (e.coverId == null && e.start < before) {
+        // entries that no encounter claims go to the last one, so only the encounter itself is
+        // compared, not what it holds
+        out.add(e.start + "|" + e.type + "|" + e.codes.get(0).code + "|" + e.uuid);
       }
     }
+    Collections.sort(out);
     return out;
   }
 
@@ -116,30 +131,42 @@ public class CoversTest {
   }
 
   @Test
-  public void coversAddEncountersAndLeaveTheSimulationUnchanged() throws Exception {
+  public void nothingChangesBeforeTheFirstCover() throws Exception {
     Generator plain = generator();
-    List<List<String>> before = new ArrayList<>();
-    for (int i = 0; i < 4; i++) {
+    long[] horizon = new long[1];
+    List<Person> people = new ArrayList<>();
+    for (int i = 0; i < PEOPLE; i++) {
       Person person = plain.generatePerson(i, 1000L + i);
-      before.add(fingerprint(person));
+      people.add(person);
       for (Encounter e : person.record.encounters) {
         assertEquals(null, e.coverId);
       }
     }
 
-    Generator control = generator();
-    for (int i = 0; i < 4; i++) {
-      assertEquals("control: the same options give the same life " + i, before.get(i),
-          fingerprint(control.generatePerson(i, 1000L + i)));
-    }
-
     Generator withCovers = generator();
     writeCovers(Provider.getProviderList().get(0), 600);
+    // one week of margin: the step that holds the first cover starts before it
+    horizon[0] = Covers.all().get(0).start - TimeUnit.DAYS.toMillis(8);
     int covered = 0;
-    for (int i = 0; i < 4; i++) {
+    int compared = 0;
+    for (int i = 0; i < PEOPLE; i++) {
       Person person = withCovers.generatePerson(i, 1000L + i);
-      assertEquals("the life of person " + i + " must not change", before.get(i),
-          fingerprint(person));
+      // Synthea replaces a person who does not meet the criteria (for example one who died
+      // when only living patients are wanted) by one with another seed, so only the same person
+      // is compared
+      // The export step trims old history relative to the end of the life, so a person whose
+      // death differs is not comparable either
+      if (person.attributes.get(Person.ID).equals(people.get(i).attributes.get(Person.ID))
+          && java.util.Objects.equals(person.attributes.get(Person.DEATHDATE),
+          people.get(i).attributes.get(Person.DEATHDATE))) {
+        compared++;
+        List<String> expected = fingerprint(people.get(i), horizon[0]);
+        List<String> actual = fingerprint(person, horizon[0]);
+        for (int k = 0; k < Math.max(expected.size(), actual.size()); k++) {
+          assertEquals("person " + i + " differs at encounter " + k, k < expected.size()
+              ? expected.get(k) : null, k < actual.size() ? actual.get(k) : null);
+        }
+      }
       long last = Long.MIN_VALUE;
       for (Encounter e : person.record.encounters) {
         if (e.coverId != null) {
@@ -147,18 +174,60 @@ public class CoversTest {
           last = e.start;
           covered++;
           assertNotNull(Covers.byId(e.coverId));
-          assertEquals("ambulatory", e.type);
-          assertEquals(7, e.observations.size());
+          assertEquals("wellness", e.type);
+          for (String code : new String[] {"8480-6", "8462-4", "8867-4", "9279-1", "8302-2",
+              "29463-7", "39156-5"}) {
+            assertTrue("vital " + code, e.observations.stream()
+                .anyMatch(o -> o.codes.get(0).code.equals(code)));
+          }
           for (Observation o : e.observations) {
-            assertEquals("vital-signs", o.category);
             assertEquals(e.start, o.start);
           }
           assertEquals(Covers.byId(e.coverId).facility, e.provider);
           assertTrue(Covers.byId(e.coverId).team.contains(e.clinician));
         }
       }
+      if (person.record.encounters.stream().anyMatch(e -> e.coverId != null)) {
+        long previous = Long.MIN_VALUE;
+        for (Encounter e : person.record.encounters) {
+          assertTrue("the encounters of an attendee are in time order", e.start >= previous);
+          previous = e.start;
+        }
+      }
     }
+    assertTrue("most people are compared", compared >= PEOPLE / 2);
     assertTrue("some residents attended a cover", covered > 0);
+  }
+
+  @Test
+  public void coverHasNoLaboratoryReportOrImaging() throws Exception {
+    Generator g = generator();
+    writeCovers(Provider.getProviderList().get(0), 600);
+    Config.set("generate.covers.modules", "Wellness Encounters Module,Hypertension Module,"
+        + "Asthma Module,Bronchitis Module,Ear Infections Module");
+    Covers.reset();
+    int checkups = 0;
+    int withModules = 0;
+    for (int i = 0; i < PEOPLE; i++) {
+      Person person = g.generatePerson(i, 1000L + i);
+      for (Encounter e : person.record.encounters) {
+        if (e.coverId == null) {
+          continue;
+        }
+        checkups++;
+        assertTrue("reports", e.reports.isEmpty());
+        assertTrue("imaging", e.imagingStudies.isEmpty());
+        for (Observation o : e.observations) {
+          assertTrue("laboratory " + o.codes.get(0).display, !"laboratory".equals(o.category));
+        }
+        if (e.observations.size() > 7 || !e.medications.isEmpty() || !e.immunizations.isEmpty()
+            || !e.procedures.isEmpty()) {
+          withModules++;
+        }
+      }
+    }
+    assertTrue("covers", checkups > 0);
+    assertTrue("the modules ran at the covers", withModules > 0);
   }
 
   @Test
@@ -201,5 +270,98 @@ public class CoversTest {
     java.lang.reflect.Field field = Covers.Cover.class.getDeclaredField("scale");
     field.setAccessible(true);
     return field.getDouble(cover);
+  }
+
+  private static final String[] CHRONIC_CODES = {"195967001", "233678006", "446096008",
+      "232353008", "367498001", "24079001", "40275004", "239872002", "239873007", "201834006",
+      "195662009", "75498004", "444814009", "36971009", "40055000", "10509002", "65363002",
+      "384709000", "44465007", "70704007", "14760008", "90560007"};
+
+  private void writeRules(boolean diagnose, boolean everyoneIsAFinding) throws Exception {
+    File conditions = tempFolder.newFile();
+    StringBuilder text = new StringBuilder("CODE,CONDITION,ACTION\n");
+    if (diagnose) {
+      for (String code : CHRONIC_CODES) {
+        text.append(code).append(",x,DIAGNOSE\n");
+      }
+    }
+    Files.write(conditions.toPath(), text.toString().getBytes(StandardCharsets.UTF_8));
+    File findings = tempFolder.newFile();
+    Files.write(findings.toPath(), ("CODE,FINDING,VITAL,COMPARE,VALUE\n"
+        + (everyoneIsAFinding ? "24184005,Finding of increased blood pressure (finding),"
+            + "SYSTOLIC_BLOOD_PRESSURE,>=,0\n" : "")).getBytes(StandardCharsets.UTF_8));
+    Config.set("generate.covers.conditions_file", conditions.getPath());
+    Config.set("generate.covers.findings_file", findings.getPath());
+    Covers.reset();
+  }
+
+  @Test
+  public void referralFollowsAFinding() throws Exception {
+    Generator g = generator();
+    writeCovers(Provider.getProviderList().get(0), 600);
+    writeRules(false, true);
+    int referred = 0;
+    for (int i = 0; i < PEOPLE; i++) {
+      Person person = g.generatePerson(i, 1000L + i);
+      List<Encounter> visits = new ArrayList<>();
+      List<Encounter> hospital = new ArrayList<>();
+      for (Encounter e : person.record.encounters) {
+        if (e.coverId != null) {
+          visits.add(e);
+        } else if ("Referral from community cover".equals(e.name)) {
+          hospital.add(e);
+        }
+      }
+      for (Encounter e : visits) {
+        assertTrue(e.coverNote.startsWith("Community cover exam in " + town));
+        assertTrue(e.coverNote, e.coverNote.contains("Blood pressure"));
+        if (e.coverReferred) {
+          referred++;
+          assertEquals(1, e.procedures.size());
+          assertTrue(e.coverNote.contains("Referred to the hospital for further evaluation ("));
+          assertTrue(e.observations.stream()
+              .anyMatch(o -> o.codes.get(0).code.equals("24184005")));
+        } else {
+          assertTrue(e.coverNote.endsWith("No referral."));
+        }
+      }
+      long referrals = visits.stream().filter(e -> e.coverReferred).count();
+      assertTrue("a referral is followed by one hospital visit at most",
+          hospital.size() <= referrals);
+      for (Encounter e : hospital) {
+        assertEquals("outpatient", e.type);
+      }
+    }
+    assertTrue("people were referred", referred > 0);
+  }
+
+  @Test
+  public void doctorDiagnosesWhatNeedsNoTest() throws Exception {
+    Generator g = generator();
+    writeCovers(Provider.getProviderList().get(0), 600);
+    writeRules(true, false);
+    int diagnosedAtCover = 0;
+    for (int i = 0; i < PEOPLE; i++) {
+      Person person = g.generatePerson(i, 1000L + i);
+      for (Encounter e : person.record.encounters) {
+        if (e.coverId == null) {
+          continue;
+        }
+        for (org.mitre.synthea.world.concepts.HealthRecord.Entry c : e.conditions) {
+          diagnosedAtCover++;
+          assertEquals(e.start, c.start);
+          assertTrue(e.coverNote.contains("Diagnosed: "));
+          for (Encounter other : person.record.encounters) {
+            for (org.mitre.synthea.world.concepts.HealthRecord.Entry again : other.conditions) {
+              if (again != c && again.codes.get(0).code.equals(c.codes.get(0).code)
+                  && again.start >= c.start && (c.stop == 0 || again.start < c.stop)) {
+                throw new AssertionError("recorded twice while active: " + c.codes.get(0).code);
+              }
+            }
+          }
+        }
+      }
+    }
+    assertTrue("a doctor diagnosed something at a cover", diagnosedAtCover > 0);
   }
 }

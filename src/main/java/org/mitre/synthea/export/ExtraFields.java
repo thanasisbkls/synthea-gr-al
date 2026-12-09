@@ -46,7 +46,7 @@ public final class ExtraFields {
       return ",DOSAGE";
     }
     if (CSVConstants.ENCOUNTER_KEY.equals(resourceKey) && Covers.enabled()) {
-      return ",COVER";
+      return ",COVER,COVER_NOTE";
     }
     return "";
   }

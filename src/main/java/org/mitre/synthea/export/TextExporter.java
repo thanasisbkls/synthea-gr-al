@@ -434,6 +434,9 @@ public class TextExporter {
       textRecord.add(encounterTime + clinician + " : Encounter at "
           + encounter.provider.name + " : Encounter for " + encounter.reason.display);
     }
+    if (ExtraFields.enabled() && encounter.coverNote != null) {
+      textRecord.add("    Community cover: " + encounter.coverNote);
+    }
   }
 
   /**
@@ -461,6 +464,9 @@ public class TextExporter {
     }
 
     textRecord.add("Type: " + encounter.type);
+    if (ExtraFields.enabled() && encounter.coverNote != null) {
+      textRecord.add("Community cover: " + encounter.coverNote);
+    }
     textRecord.add("   ");
 
     //Create lists for only the items that occurred at the encounter

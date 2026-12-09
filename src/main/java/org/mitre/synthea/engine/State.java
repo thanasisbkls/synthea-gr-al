@@ -44,6 +44,7 @@ import org.mitre.synthea.helpers.Telemedicine;
 import org.mitre.synthea.helpers.TimeSeriesData;
 import org.mitre.synthea.helpers.Utilities;
 import org.mitre.synthea.helpers.physiology.IoMapper;
+import org.mitre.synthea.modules.Covers;
 import org.mitre.synthea.modules.EncounterModule;
 import org.mitre.synthea.world.agents.Person;
 import org.mitre.synthea.world.agents.Provider;
@@ -233,7 +234,7 @@ public abstract class State implements Cloneable, Serializable {
     if (this.entered == null) {
       this.entered = time;
     }
-    boolean exit = process(person, time);
+    boolean exit = Covers.active(person) && isClinicalTest() ? true : process(person, time);
 
     if (exit) {
       // Delayable states return a special value for exited,
@@ -250,6 +251,23 @@ public abstract class State implements Cloneable, Serializable {
     }
 
     return exit;
+  }
+
+  /**
+   * Whether the state records a laboratory test, a report or an imaging study. Such states are
+   * left out of a cover exam, which has no laboratory and no imaging.
+   */
+  private boolean isClinicalTest() {
+    if (this instanceof DiagnosticReport || this instanceof ImagingStudy) {
+      return true;
+    }
+    String category = null;
+    if (this instanceof Observation) {
+      category = ((Observation) this).category;
+    } else if (this instanceof MultiObservation) {
+      category = ((MultiObservation) this).category;
+    }
+    return "laboratory".equals(category) || "imaging".equals(category);
   }
 
   public String toString() {
@@ -948,6 +966,10 @@ public abstract class State implements Cloneable, Serializable {
     @Override
     public boolean process(Person person, long time) {
       if (wellness) {
+        if (!Covers.moduleMayRun(person, module.name)) {
+          // a cover exam has no tests: this module waits for the next real wellness visit
+          return false;
+        }
         if (person.hasCurrentEncounter()
             && person.getCurrentEncounterModule().equals(EncounterModule.NAME)) {
           HealthRecord.Encounter encounter = person.record.currentEncounter(time);
@@ -1277,6 +1299,73 @@ public abstract class State implements Cloneable, Serializable {
      * @param time the date within the simulated world
      */
     public abstract void diagnose(Person person, long time);
+  }
+
+  /**
+   * Every state that the person has been in, in all modules (each module keeps its own history
+   * in an attribute that has the name of the module).
+   */
+  private static List<State> allStates(Person person) {
+    List<State> states = new ArrayList<State>();
+    for (Object value : person.attributes.values()) {
+      if (value instanceof List && !((List<?>) value).isEmpty()
+          && ((List<?>) value).get(0) instanceof State) {
+        for (Object state : (List<?>) value) {
+          states.add((State) state);
+        }
+      }
+    }
+    return states;
+  }
+
+  /**
+   * The conditions that a person has had onset of but that are not diagnosed yet, because the
+   * module waits for a later encounter. Used by community covers.
+   *
+   * @param person the person
+   * @param codes the primary codes to look for, or null for any
+   * @return the pending condition states: their primary code, in the order of the history
+   */
+  public static List<String> pendingConditions(Person person, java.util.Set<String> codes) {
+    List<String> pending = new ArrayList<String>();
+    for (State state : allStates(person)) {
+      if (state instanceof ConditionOnset) {
+        ConditionOnset onset = (ConditionOnset) state;
+        String code = onset.codes.get(0).code;
+        if (!onset.diagnosed && onset.targetEncounter != null
+            && onset.targetEncounter.trim().length() > 0
+            && (codes == null || codes.contains(code)) && !pending.contains(code)) {
+          pending.add(code);
+        }
+      }
+    }
+    return pending;
+  }
+
+  /**
+   * Diagnose the pending conditions with the given primary codes now, in the current encounter of
+   * the person's record. Used by community covers.
+   *
+   * @param person the person
+   * @param time the time of the diagnosis
+   * @param codes the primary codes to diagnose
+   * @return the new condition entries
+   */
+  public static List<HealthRecord.Entry> diagnosePending(Person person, long time,
+      java.util.Set<String> codes) {
+    List<HealthRecord.Entry> diagnosed = new ArrayList<HealthRecord.Entry>();
+    for (State state : allStates(person)) {
+      if (state instanceof ConditionOnset) {
+        ConditionOnset onset = (ConditionOnset) state;
+        if (!onset.diagnosed && onset.targetEncounter != null
+            && onset.targetEncounter.trim().length() > 0
+            && codes.contains(onset.codes.get(0).code)) {
+          onset.diagnose(person, time);
+          diagnosed.add(onset.entry);
+        }
+      }
+    }
+    return diagnosed;
   }
 
   /**

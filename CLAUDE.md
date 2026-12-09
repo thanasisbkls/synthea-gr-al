@@ -15,7 +15,7 @@ docker compose stop jdk
 
 - Always run a country with `scripts/run_country.sh`. It passes both property files (`config/common`, `config/<cc>`) and both module folders. Without them the US defaults come back.
 - It also puts `--prop=value` options before `-d`. A property given after `-d` is silently ignored for some settings, such as `lifecycle.*`.
-- Output goes to `output/<cc>/`. `output/gr` and `output/al` hold the 100-patient samples (`-s 2026 -cs 5 -r 20261120 -p 100`, then `python3 scripts/postprocess.py --country <cc>`). Write other runs elsewhere with `--exporter.baseDirectory=./output/<name>/` and delete them afterwards.
+- Output goes to `output/<cc>/`. `output/gr` and `output/al` hold the 4,000-patient deliverables (about 6 GB each, 8 to 10 minutes to generate, `-s 2026 -cs 5 -r 20261120 -p 4000`, then `python3 scripts/postprocess.py --country <cc>`). Write other runs elsewhere with `--exporter.baseDirectory=./output/<name>/` and delete them afterwards.
 - To compare runs, fix all three: `-s`, `-cs` and `-r`. Calibration checks keep the dead (`--generate.only_alive_patients=false`) and use 3,000 to 4,000 patients. A 4,000-patient run takes about 12 minutes.
 
 ## Layout
@@ -35,7 +35,7 @@ docker compose stop jdk
   - `world/concepts`: `Names`, `BiometricsConfig`;
   - `world/geography/Demographics`: language;
   - `export/ExtraFields` (father's name, dosage and the cover column, behind `exporter.extra_fields`);
-  - `modules/Covers`, with small hooks in `Generator`, `HealthRecord` (side list of cover encounters, independent entry ids), `Person` and `DefaultRandomNumberGenerator` (save and restore the random state);
+  - `modules/Covers`, with small hooks in `Generator` (begin and end of a cover exam in each step), `State` (skips tests in a cover exam, keeps modules that need tests out, pending conditions), `EncounterModule` (referral visit) and `HealthRecord` (cover fields, `currentEncounter`);
   - `world/geography/Location`: `generate.geography.perturbation`;
   - `modules/`: `LifecycleModule`, `EncounterModule`, `CardiovascularDiseaseModule`, `Immunizations`;
   - `modules/covid/`;
@@ -50,7 +50,7 @@ docker compose stop jdk
 The owner's application works on a different level from Synthea. Synthea builds the health record of each individual (care, visits, diagnoses, treatment). The application also needs **covers**. In both rural areas the distances between settlements and the nearest health care unit are small, but the travel time is disproportionately large. So teams of 1 to 3 doctors of the hospital (not of the small regional units) travel to settlements that have no unit (twice a month) and examine patients there. For now there are 15 such settlements per country, and the drive between stops takes 0.5 to 1.5 hours. That visit is a cover. It is not known yet whether doctors go to each patient's home or patients gather somewhere (a square, a community hall), so the exam place is the settlement centre.
 
 - A cover has a doctor, a date and time, a settlement with real coordinates, and the patients examined. Patients examined at a cover are the same individuals whose records Synthea simulates, so the covers and the encounters must agree.
-- Current state: implemented in the simulation (`modules/Covers.java`, data in `config/<cc>/covers/`, design in `COVERS_SPEC.md`, details in `LOCALIZATION.md` 2.11). Covers are an addition: the residents' normal care is unchanged, and a person's simulated life must stay identical with covers on or off (`CoversTest` guards it). Rebuild the sites and schedule with `scripts/covers_schedule.py gr|al`.
+- Current state: implemented in the simulation (`modules/Covers.java`, data in `config/<cc>/covers/`, design in `COVERS_SPEC.md`, details in `LOCALIZATION.md` 2.11). The cover exam is a real wellness encounter: the modules listed in `generate.covers.modules` (no tests needed) diagnose, prescribe and vaccinate in it, laboratory and imaging states are skipped, and a referral leads to a real hospital visit. So a cover changes the later life of the people who attend, but everything before the first cover (2025) is identical with covers on or off (`CoversTest` guards it). More rules are in `config/common/covers/{conditions,findings}.csv`. Rebuild the sites and schedule with `scripts/covers_schedule.py gr|al`.
 - Whatever the final design, anything that moves where, when or by whom a patient is seen belongs in the simulation (data, module copies or Java), not in post-processing.
 
 ## Rules

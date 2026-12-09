@@ -1,10 +1,5 @@
 package org.mitre.synthea.helpers;
 
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.ObjectInputStream;
-import java.io.ObjectOutputStream;
 import java.io.Serializable;
 import java.util.Random;
 import java.util.UUID;
@@ -31,38 +26,6 @@ public class DefaultRandomNumberGenerator implements RandomNumberGenerator, Seri
     this.seed = seed;
     random = new Random(this.seed);
     count = new AtomicLong();
-  }
-
-  /**
-   * Save the state of the generator, so that draws made later can be undone with
-   * {@link #restoreState(Object)}.
-   * @return an opaque state
-   */
-  public synchronized Object saveState() {
-    try {
-      ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-      try (ObjectOutputStream out = new ObjectOutputStream(bytes)) {
-        out.writeObject(random);
-      }
-      return new Object[] {bytes.toByteArray(), count.get()};
-    } catch (IOException e) {
-      throw new IllegalStateException(e);
-    }
-  }
-
-  /**
-   * Go back to a state saved with {@link #saveState()}.
-   * @param state the state returned by saveState
-   */
-  public synchronized void restoreState(Object state) {
-    Object[] saved = (Object[]) state;
-    try (ObjectInputStream in = new ObjectInputStream(
-        new ByteArrayInputStream((byte[]) saved[0]))) {
-      random = (Random) in.readObject();
-    } catch (IOException | ClassNotFoundException e) {
-      throw new IllegalStateException(e);
-    }
-    count.set((Long) saved[1]);
   }
 
   public long getSeed() {
