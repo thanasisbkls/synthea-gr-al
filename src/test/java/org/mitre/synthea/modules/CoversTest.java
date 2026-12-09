@@ -231,6 +231,31 @@ public class CoversTest {
   }
 
   @Test
+  public void doctorSeesOnePatientAtATimeAndAFullCoverTurnsPeopleAway() throws Exception {
+    Generator g = generator();
+    // one cover of 2.5 hours with one doctor: 10 quarter-hours, and everybody wants to come
+    writeCovers(Provider.getProviderList().get(0), 2);
+    Config.set("generate.covers.attendance", "1.0");
+    Covers.reset();
+    Covers.Cover cover = Covers.all().get(0);
+    Set<String> booked = new TreeSet<>();
+    int exams = 0;
+    for (int i = 0; i < PEOPLE; i++) {
+      Person person = g.generatePerson(i, 4000L + i);
+      for (Encounter e : person.record.encounters) {
+        if (e.coverId == null) {
+          continue;
+        }
+        exams++;
+        assertTrue("inside the cover", e.start >= cover.start && e.stop <= cover.stop);
+        assertTrue("a doctor sees one patient at a time",
+            booked.add(e.clinician.getResourceID() + "|" + e.start));
+      }
+    }
+    assertEquals("the cover is full and the others are turned away", 10, exams);
+  }
+
+  @Test
   public void everyCoverHasAStableIdAndVisitNumbers() throws Exception {
     generator();
     writeCovers(Provider.getProviderList().get(0), 5);

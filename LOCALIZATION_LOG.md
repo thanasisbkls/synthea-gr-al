@@ -762,3 +762,11 @@ Found by reading both outputs (Greece 3,310 exams, Albania 2,060). Status is upd
 - L3. Some people attend up to 10 covers in two years.
 - L4. Covers run only in 2025 and 2026.
 - L5. Few new diagnoses by nature: people are diagnosed at their regular wellness visits.
+
+## P1: a doctor sees one patient at a time (user request, 2026-12-09)
+- **Problem:** the quarter-hour and the doctor of a cover exam were drawn at random without looking at the other attendees, so one doctor could have two patients at the same time (390 start times in GR and 171 in AL in the 4,000-person runs).
+- **Change:** `Covers.begin` books a free (doctor, quarter-hour) cell of the cover (`Cover.book`). A person who finds the cover full does not attend it. No other file changes.
+- **Check** (Greece, village Ασπροκκλήσιον, 460 people, `-s 2026 -cs 5 -r 20261120`): 368 exams in 47 covers, 0 start times shared by a doctor, all exams inside their cover, `EXAMINED` of `covers.csv` equals the exams, at most 17 exams in one cover. No cover was full in this sample, so the turn-away is tested only by the unit test. With several generator threads the cell of a person can change between runs.
+- **Tests:** `CoversTest.doctorSeesOnePatientAtATimeAndAFullCoverTurnsPeopleAway` (8 tests pass), checkstyle clean for the changed files.
+- **Docs:** `LOCALIZATION.md` 2.11.
+

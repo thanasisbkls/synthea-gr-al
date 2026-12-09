@@ -130,6 +130,13 @@ public final class Covers {
     public final AtomicInteger examined = new AtomicInteger();
     /** Attendees with a later visit that needs follow-up, set when the record is exported. */
     public final AtomicInteger evaluation = new AtomicInteger();
+    /** The (doctor, quarter-hour) cells that are booked. */
+    private final Set<Integer> booked = new HashSet<>();
+
+    /** Book a cell if it is free. */
+    synchronized boolean book(int cell) {
+      return booked.add(cell);
+    }
 
     Cover(String id, Map<String, String> site, Map<String, String> row, long start, long stop,
         int visitNumber, Provider facility, List<Clinician> team, double scale) {
@@ -380,15 +387,27 @@ public final class Covers {
           (person.attributes.get(Person.ID) + "|" + cover.id).hashCode());
       double p = s.attendance * (age >= s.olderAge ? s.olderFactor : 1.0) * cover.scale;
       if (random.rand() < p) {
-        // a quarter-hour slot inside the exam period
-        long slots = Math.max(1, (cover.stop - cover.start) / VISIT_MILLIS);
-        long start = cover.start + (long) (random.rand() * slots) * VISIT_MILLIS;
+        // a free quarter-hour of one doctor inside the exam period: a doctor sees one patient
+        // at a time, so a person who finds the cover full does not attend it
+        int doctors = cover.team.size();
+        int cells = (int) Math.max(1, (cover.stop - cover.start) / VISIT_MILLIS) * doctors;
+        int first = random.randInt(cells);
+        int cell = -1;
+        for (int k = 0; k < cells && cell < 0; k++) {
+          if (cover.book((first + k) % cells)) {
+            cell = (first + k) % cells;
+          }
+        }
+        if (cell < 0) {
+          continue;
+        }
+        long start = cover.start + (long) (cell / doctors) * VISIT_MILLIS;
         person.reserveCurrentEncounter(from, EncounterModule.NAME);
         Encounter encounter = person.encounterStart(from, EncounterType.WELLNESS);
         encounter.codes.add(EXAM);
         encounter.name = "Community cover exam";
         encounter.provider = cover.facility;
-        encounter.clinician = cover.team.get(random.randInt(cover.team.size()));
+        encounter.clinician = cover.team.get(cell % doctors);
         encounter.coverId = cover.id;
         cover.facility.incrementEncounters(EncounterType.WELLNESS, Utilities.getYear(start));
         encounter.clinician.incrementEncounters();
