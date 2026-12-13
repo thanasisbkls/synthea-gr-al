@@ -28,6 +28,7 @@ import org.mitre.synthea.engine.Generator;
 import org.mitre.synthea.engine.Generator.GeneratorOptions;
 import org.mitre.synthea.export.CSVConstants;
 import org.mitre.synthea.export.CSVExporter;
+import org.mitre.synthea.export.ExtraFields;
 import org.mitre.synthea.helpers.Config;
 import org.mitre.synthea.world.agents.Person;
 import org.mitre.synthea.world.agents.Provider;
@@ -370,6 +371,20 @@ public class CoversTest {
   }
 
   @Test
+  public void encounterFileHasTheReferralColumnsWhenCoversAreOn() throws Exception {
+    generator();
+    Config.set(ExtraFields.PROPERTY, "true");
+    try {
+      assertEquals("", ExtraFields.csvHeader(CSVConstants.ENCOUNTER_KEY));
+      writeCovers(Provider.getProviderList().get(0), 3);
+      assertEquals(",COVER,COVER_NOTE,FURTHER_EVALUATION,FURTHER_EVALUATION_NOTE",
+          ExtraFields.csvHeader(CSVConstants.ENCOUNTER_KEY));
+    } finally {
+      Config.set(ExtraFields.PROPERTY, "false");
+    }
+  }
+
+  @Test
   public void villageRateIsCapped() throws Exception {
     generator();
     writeCovers(Provider.getProviderList().get(0), 3);
@@ -421,6 +436,8 @@ public class CoversTest {
           referral |= p.codes.get(0).display.toLowerCase().contains("referral");
         }
         assertEquals(referral, Covers.referred(e));
+        assertEquals(referral, !Covers.referralText(e).isEmpty());
+        assertFalse(Covers.referralText(e), Covers.referralText(e).contains(","));
         assertTrue(Covers.note(e), referral
             ? Covers.note(e).contains("Referred for further evaluation (")
             : Covers.note(e).endsWith("No referral."));

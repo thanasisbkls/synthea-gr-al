@@ -821,3 +821,14 @@ Found by reading both outputs (Greece 3,310 exams, Albania 2,060). Status is upd
 - **Change:** two columns at the end of `covers.csv`: `COUNTRY` (`GR` or `AL`, from the new property `generate.covers.country` in each country's property file) and `REMARKS` (always empty, for the owner to fill in). The line is built by `CSVExporter.coverLine`.
 - **Check:** unit test `coversFileHasTheCountryAndEmptyRemarks` (header and row have the same number of columns, last two are COUNTRY and REMARKS). `CoversTest` and `CSVExporterTest` pass, checkstyle shows no new warnings. Village run (Greece, Ασπροκκλήσιον): rows end with `,GR,`.
 - **Docs:** `LOCALIZATION.md` 2.11, `COVERS_ISSUES.md`.
+
+## M2: recommendations stay in careplans.csv (user decision, 2026-12-13)
+- **Problem:** the application's visit record has `recommendations` and our files have no such column.
+- **Decision:** no new column. The advice that a module gives at a cover exam is a care plan (with activities such as lifestyle education, breathing exercises or smoking cessation), and `careplans.csv` already links it to the cover visit through `ENCOUNTER`. A copy in `encounters.csv` would only repeat it. No code or data changed, so no test was needed.
+- **Docs:** `LOCALIZATION.md` 2.11, `COVERS_ISSUES.md` (M2 is now `accepted`).
+
+## M3: referral columns in encounters.csv (user request, 2026-12-13)
+- **Problem:** whether a cover exam ended in a referral, and why, was only in the free text of `COVER_NOTE`.
+- **Change:** two more columns in `encounters.csv` (with `exporter.extra_fields` and covers on): `FURTHER_EVALUATION` (`true` or `false` for a cover exam, empty otherwise) and `FURTHER_EVALUATION_NOTE` (the referral procedures of the modules, joined with "and", empty if none). Both come from `Covers.referred` and the new `Covers.referralText`, which the note also uses, so they agree. The note joined referrals with a comma, which the CSV export turns into a space, so it now uses "and" too.
+- **Check:** `CoversTest` (the text is empty exactly when there is no referral and has no comma, the header has the new columns only when covers are on), `CSVExporterTest`, `ExtraFieldsTest`, `TextExporterTest` and checkstyle pass. Village run (Greece, Ασπροκκλήσιον, 460 people): 378 cover exams, all `false` with an empty note (D1 gives no referral here), and 131,104 other visits are empty.
+- **Docs:** `LOCALIZATION.md` 2.11, `COVERS_ISSUES.md`.

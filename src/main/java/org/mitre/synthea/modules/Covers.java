@@ -523,6 +523,16 @@ public final class Covers {
   }
 
   /**
+   * The referrals of a cover exam as one text, for example "referral to hypertension clinic and
+   * patient referral for dental care".
+   * @param encounter the cover exam
+   * @return the referrals joined with "and", or an empty text if there is none
+   */
+  public static String referralText(Encounter encounter) {
+    return String.join(" and ", referrals(encounter));
+  }
+
+  /**
    * The description of a cover exam, with its referrals.
    * @param encounter the cover exam
    * @return the description, or null if the encounter is not a cover exam
@@ -531,9 +541,9 @@ public final class Covers {
     if (encounter.coverNote == null) {
       return null;
     }
-    List<String> referrals = referrals(encounter);
+    String referrals = referralText(encounter);
     return encounter.coverNote + (referrals.isEmpty() ? "No referral."
-        : "Referred for further evaluation (" + String.join(", ", referrals) + ").");
+        : "Referred for further evaluation (" + referrals + ").");
   }
 
   private static void appendList(StringBuilder note, String title, List<String> items) {

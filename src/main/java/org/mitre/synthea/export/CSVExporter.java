@@ -493,9 +493,12 @@ public class CSVExporter {
     }
 
     if (!ExtraFields.csvHeader(CSVConstants.ENCOUNTER_KEY).isEmpty()) {
-      // COVER,COVER_NOTE
+      // COVER,COVER_NOTE,FURTHER_EVALUATION,FURTHER_EVALUATION_NOTE
+      boolean cover = encounter.coverNote != null;
       s.append(',').append(encounter.coverId == null ? "" : encounter.coverId);
-      s.append(',').append(encounter.coverNote == null ? "" : clean(Covers.note(encounter)));
+      s.append(',').append(cover ? clean(Covers.note(encounter)) : "");
+      s.append(',').append(cover ? String.valueOf(Covers.referred(encounter)) : "");
+      s.append(',').append(cover ? clean(Covers.referralText(encounter)) : "");
     }
 
     s.append(NEWLINE);
