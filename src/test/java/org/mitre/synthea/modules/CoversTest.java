@@ -179,7 +179,7 @@ public class CoversTest {
           assertNotNull(Covers.byId(e.coverId));
           assertEquals("wellness", e.type);
           for (String code : new String[] {"8480-6", "8462-4", "8867-4", "9279-1", "8302-2",
-              "29463-7", "39156-5"}) {
+              "29463-7", "39156-5", "59408-5"}) {
             assertTrue("vital " + code, e.observations.stream()
                 .anyMatch(o -> o.codes.get(0).code.equals(code)));
           }

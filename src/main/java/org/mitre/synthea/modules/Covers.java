@@ -473,11 +473,12 @@ public final class Covers {
     StringBuilder note = new StringBuilder();
     note.append("Community cover exam in ").append(s.byId.get(id).village).append(". ");
     note.append(String.format("Blood pressure %.0f/%.0f mmHg; heart rate %.0f per minute; "
-        + "respiratory rate %.0f per minute; BMI %.1f. ",
+        + "respiratory rate %.0f per minute; oxygen saturation %.0f%%; BMI %.1f. ",
         person.getVitalSign(VitalSign.SYSTOLIC_BLOOD_PRESSURE, time),
         person.getVitalSign(VitalSign.DIASTOLIC_BLOOD_PRESSURE, time),
         person.getVitalSign(VitalSign.HEART_RATE, time),
         person.getVitalSign(VitalSign.RESPIRATION_RATE, time),
+        person.getVitalSign(VitalSign.OXYGEN_SATURATION, time),
         person.getVitalSign(VitalSign.BMI, time)));
     appendList(note, "Known conditions", known);
     List<String> diagnosed = new ArrayList<>();
@@ -606,6 +607,8 @@ public final class Covers {
     vital(person, encounter, time, "29463-7", "Body Weight", "kg", VitalSign.WEIGHT);
     vital(person, encounter, time, "39156-5", "Body mass index (BMI) [Ratio]", "kg/m2",
         VitalSign.BMI);
+    vital(person, encounter, time, "59408-5",
+        "Oxygen saturation in Arterial blood by Pulse oximetry", "%", VitalSign.OXYGEN_SATURATION);
   }
 
   private static void vital(Person person, Encounter encounter, long time, String code,
