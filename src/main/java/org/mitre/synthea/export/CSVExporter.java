@@ -151,25 +151,37 @@ public class CSVExporter {
    */
   public void exportCovers() throws IOException {
     for (Covers.Cover cover : Covers.all()) {
-      StringBuilder doctors = new StringBuilder();
-      for (Clinician doctor : cover.team) {
-        doctors.append(doctors.length() == 0 ? "" : ";").append(doctor.getResourceID());
-      }
-      StringBuilder s = new StringBuilder();
-      s.append(cover.id).append(',').append(cover.visitNumber).append(',');
-      s.append(cover.date).append(',');
-      s.append(iso8601Timestamp(cover.start)).append(',');
-      s.append(iso8601Timestamp(cover.stop)).append(',');
-      s.append(clean(cover.village)).append(',').append(clean(cover.area)).append(',');
-      s.append(clean(cover.municipality)).append(',').append(clean(cover.examLocation)).append(',');
-      s.append(cover.lat).append(',').append(cover.lon).append(',');
-      s.append(cover.facility.getResourceID()).append(',').append(doctors).append(',');
-      s.append(cover.route).append(',');
-      s.append(cover.examined.get()).append(',').append(cover.evaluation.get());
-      s.append(NEWLINE);
-      fileManager.writeResourceLine(s.toString(), CSVConstants.COVER_KEY);
+      fileManager.writeResourceLine(coverLine(cover), CSVConstants.COVER_KEY);
     }
     fileManager.flushWriter(CSVConstants.COVER_KEY);
+  }
+
+  /**
+   * Build one line of covers.csv. The country comes from the property
+   * generate.covers.country, and the remarks are left empty for the owner to fill in.
+   *
+   * @param cover the cover to write
+   * @return the line, with its newline
+   */
+  public static String coverLine(Covers.Cover cover) {
+    StringBuilder doctors = new StringBuilder();
+    for (Clinician doctor : cover.team) {
+      doctors.append(doctors.length() == 0 ? "" : ";").append(doctor.getResourceID());
+    }
+    StringBuilder s = new StringBuilder();
+    s.append(cover.id).append(',').append(cover.visitNumber).append(',');
+    s.append(cover.date).append(',');
+    s.append(iso8601Timestamp(cover.start)).append(',');
+    s.append(iso8601Timestamp(cover.stop)).append(',');
+    s.append(clean(cover.village)).append(',').append(clean(cover.area)).append(',');
+    s.append(clean(cover.municipality)).append(',').append(clean(cover.examLocation)).append(',');
+    s.append(cover.lat).append(',').append(cover.lon).append(',');
+    s.append(cover.facility.getResourceID()).append(',').append(doctors).append(',');
+    s.append(cover.route).append(',');
+    s.append(cover.examined.get()).append(',').append(cover.evaluation.get()).append(',');
+    s.append(clean(Config.get("generate.covers.country", ""))).append(',');
+    s.append(NEWLINE);
+    return s.toString();
   }
 
   /**

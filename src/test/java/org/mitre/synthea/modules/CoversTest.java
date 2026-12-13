@@ -26,6 +26,8 @@ import org.junit.rules.TemporaryFolder;
 import org.mitre.synthea.TestHelper;
 import org.mitre.synthea.engine.Generator;
 import org.mitre.synthea.engine.Generator.GeneratorOptions;
+import org.mitre.synthea.export.CSVConstants;
+import org.mitre.synthea.export.CSVExporter;
 import org.mitre.synthea.helpers.Config;
 import org.mitre.synthea.world.agents.Person;
 import org.mitre.synthea.world.agents.Provider;
@@ -64,6 +66,7 @@ public class CoversTest {
     Config.set("generate.covers.attendance", "0.06");
     Config.set("generate.covers.modules", "");
     Config.set("generate.covers.skip_submodules", "");
+    Config.set("generate.covers.country", "");
     Covers.reset();
   }
 
@@ -350,6 +353,20 @@ public class CoversTest {
     Covers.reset();
     assertEquals(ids, new TreeSet<>(Covers.all().stream().map(c -> c.id)
         .collect(java.util.stream.Collectors.toList())));
+  }
+
+  @Test
+  public void coversFileHasTheCountryAndEmptyRemarks() throws Exception {
+    generator();
+    writeCovers(Provider.getProviderList().get(0), 3);
+    Config.set("generate.covers.country", "GR");
+    String[] header = CSVConstants.COVER_HEADER_LINE.trim().split(",", -1);
+    String[] row = CSVExporter.coverLine(Covers.all().get(0)).trim().split(",", -1);
+    assertEquals(header.length, row.length);
+    assertEquals("COUNTRY", header[header.length - 2]);
+    assertEquals("REMARKS", header[header.length - 1]);
+    assertEquals("GR", row[row.length - 2]);
+    assertEquals("", row[row.length - 1]);
   }
 
   @Test
