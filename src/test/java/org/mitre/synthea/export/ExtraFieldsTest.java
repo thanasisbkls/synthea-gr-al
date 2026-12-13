@@ -22,6 +22,7 @@ import org.mitre.synthea.engine.Generator;
 import org.mitre.synthea.helpers.Config;
 import org.mitre.synthea.world.agents.PayerManager;
 import org.mitre.synthea.world.agents.Person;
+import org.mitre.synthea.world.concepts.HealthRecord;
 import org.mitre.synthea.world.concepts.HealthRecord.Medication;
 
 public class ExtraFieldsTest {
@@ -73,6 +74,21 @@ public class ExtraFieldsTest {
   }
 
   @Test
+  public void dischargeText() {
+    PayerManager.loadNoInsurance();
+    Person holder = new Person(1L);
+    holder.attributes.put(Person.BIRTHDATE, 0L);
+    holder.coverage.setPlanToNoInsurance(0L);
+    HealthRecord.Encounter encounter = holder.record.encounterStart(0L,
+        HealthRecord.EncounterType.INPATIENT);
+    assertEquals("", ExtraFields.discharge(encounter));
+    encounter.discharge = new HealthRecord.Code("NUBC", "01",
+        "Discharged to home care or self care (routine discharge)");
+    assertEquals("Discharged to home care or self care (routine discharge)",
+        ExtraFields.discharge(encounter));
+  }
+
+  @Test
   public void fatherFirstName() {
     Person person = new Person(1L);
     assertEquals("", ExtraFields.fatherFirstName(person));
@@ -88,7 +104,7 @@ public class ExtraFieldsTest {
     Config.set(ExtraFields.PROPERTY, "true");
     assertEquals(",FATHERS_NAME", ExtraFields.csvHeader(CSVConstants.PATIENT_KEY));
     assertEquals(",DOSAGE", ExtraFields.csvHeader(CSVConstants.MEDICATION_KEY));
-    assertEquals("", ExtraFields.csvHeader(CSVConstants.ENCOUNTER_KEY));
+    assertEquals(",DISCHARGE", ExtraFields.csvHeader(CSVConstants.ENCOUNTER_KEY));
   }
 
   private List<String> patientsCsv(boolean extra) throws Exception {

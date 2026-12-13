@@ -375,9 +375,9 @@ public class CoversTest {
     generator();
     Config.set(ExtraFields.PROPERTY, "true");
     try {
-      assertEquals("", ExtraFields.csvHeader(CSVConstants.ENCOUNTER_KEY));
+      assertEquals(",DISCHARGE", ExtraFields.csvHeader(CSVConstants.ENCOUNTER_KEY));
       writeCovers(Provider.getProviderList().get(0), 3);
-      assertEquals(",COVER,COVER_NOTE,FURTHER_EVALUATION,FURTHER_EVALUATION_NOTE",
+      assertEquals(",DISCHARGE,COVER,COVER_NOTE,FURTHER_EVALUATION,FURTHER_EVALUATION_NOTE",
           ExtraFields.csvHeader(CSVConstants.ENCOUNTER_KEY));
     } finally {
       Config.set(ExtraFields.PROPERTY, "false");

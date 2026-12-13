@@ -838,3 +838,9 @@ Found by reading both outputs (Greece 3,310 exams, Albania 2,060). Status is upd
 - **Change:** `Covers.addMissingVitals` also reads the person's simulated oxygen saturation (LOINC 59408-5, in %) when no module recorded it, and the note shows it. Body temperature stays out: the simulation has no temperature for a person and the project does not invent one (limit L12).
 - **Check:** `CoversTest` now expects the eighth vital in every cover exam. `CoversTest`, `TextExporterTest`, `CSVExporterTest` and checkstyle pass. Village run (Greece, Ασπροκκλήσιον, 460 people): 374 cover exams, each with exactly one oxygen saturation, between 76% and 98%.
 - **Docs:** `LOCALIZATION.md` 2.11, `COVERS_ISSUES.md`.
+
+## M5: discharge column in encounters.csv (user decision, 2026-12-13)
+- **Problem:** the application's hospital stay has `dischargeNotes`, and `encounters.csv` said nothing about how a stay ended. Synthea keeps the discharge disposition of the module on the encounter but only the FHIR export (off here) wrote it.
+- **Change:** a `DISCHARGE` column in `encounters.csv` (with `exporter.extra_fields`, for every encounter, not only covers) with the text of the disposition, from the new `ExtraFields.discharge`. Empty where no module recorded one. The cover columns now follow it.
+- **Check:** `ExtraFieldsTest` (`dischargeText`, header), `CoversTest` (header with covers), `CSVExporterTest` and checkstyle pass. Village run (Greece, Ασπροκκλήσιον, 460 people): 86 of 1,894 inpatient stays, 92 of 6,419 emergency visits, 52 of 46,990 ambulatory visits and 13 of 399 hospice stays have a discharge, none of the 44,214 wellness visits. Most common: routine discharge to home care (126), discharged home safe (37), discharge to home (29).
+- **Docs:** `LOCALIZATION.md` 4 (the "Fields exported by Java" paragraph), `COVERS_ISSUES.md`.

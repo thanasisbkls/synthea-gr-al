@@ -492,7 +492,12 @@ public class CSVExporter {
       s.append(clean(encounter.reason.display));
     }
 
-    if (!ExtraFields.csvHeader(CSVConstants.ENCOUNTER_KEY).isEmpty()) {
+    if (ExtraFields.enabled()) {
+      // DISCHARGE
+      s.append(',').append(clean(ExtraFields.discharge(encounter)));
+    }
+
+    if (ExtraFields.enabled() && Covers.enabled()) {
       // COVER,COVER_NOTE,FURTHER_EVALUATION,FURTHER_EVALUATION_NOTE
       boolean cover = encounter.coverNote != null;
       s.append(',').append(encounter.coverId == null ? "" : encounter.coverId);

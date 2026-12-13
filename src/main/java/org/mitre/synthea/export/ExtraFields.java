@@ -7,6 +7,7 @@ import java.math.BigDecimal;
 import org.mitre.synthea.helpers.Config;
 import org.mitre.synthea.modules.Covers;
 import org.mitre.synthea.world.agents.Person;
+import org.mitre.synthea.world.concepts.HealthRecord;
 import org.mitre.synthea.world.concepts.HealthRecord.Medication;
 
 /**
@@ -45,10 +46,21 @@ public final class ExtraFields {
     if (CSVConstants.MEDICATION_KEY.equals(resourceKey)) {
       return ",DOSAGE";
     }
-    if (CSVConstants.ENCOUNTER_KEY.equals(resourceKey) && Covers.enabled()) {
-      return ",COVER,COVER_NOTE,FURTHER_EVALUATION,FURTHER_EVALUATION_NOTE";
+    if (CSVConstants.ENCOUNTER_KEY.equals(resourceKey)) {
+      return ",DISCHARGE" + (Covers.enabled()
+          ? ",COVER,COVER_NOTE,FURTHER_EVALUATION,FURTHER_EVALUATION_NOTE" : "");
     }
     return "";
+  }
+
+  /**
+   * How the stay of an encounter ended, as the module that ended it recorded it.
+   * @param encounter the encounter
+   * @return the discharge disposition, or an empty string if no module recorded one
+   */
+  public static String discharge(HealthRecord.Encounter encounter) {
+    return encounter.discharge == null || encounter.discharge.display == null
+        ? "" : encounter.discharge.display;
   }
 
   /**

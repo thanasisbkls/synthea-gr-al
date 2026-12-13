@@ -426,7 +426,7 @@ JAVA_CHANGES = [
     ["export/CSVExporter", "exportCovers, exportEncounter, export", "covers.csv (with the COUNTRY and REMARKS columns), the COVER, COVER_NOTE, FURTHER_EVALUATION and FURTHER_EVALUATION_NOTE columns, the counts per cover"],
     ["export/CSVFileManager", "header and writer for the extra columns", "extra columns behind exporter.extra_fields"],
     ["export/Exporter", "export", "writes covers.csv after the payers"],
-    ["export/ExtraFields (new)", "csvHeader, fatherFirstName, dosage, enabled", "father's name, dosage and the cover columns"],
+    ["export/ExtraFields (new)", "csvHeader, fatherFirstName, dosage, discharge, enabled", "father's name, dosage, discharge and the cover columns"],
     ["export/TextExporter", "export, encounterReport, medication", "father's name, dosage and the cover description in the text files"],
 ]
 
