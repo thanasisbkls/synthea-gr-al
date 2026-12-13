@@ -844,3 +844,13 @@ Found by reading both outputs (Greece 3,310 exams, Albania 2,060). Status is upd
 - **Change:** a `DISCHARGE` column in `encounters.csv` (with `exporter.extra_fields`, for every encounter, not only covers) with the text of the disposition, from the new `ExtraFields.discharge`. Empty where no module recorded one. The cover columns now follow it.
 - **Check:** `ExtraFieldsTest` (`dischargeText`, header), `CoversTest` (header with covers), `CSVExporterTest` and checkstyle pass. Village run (Greece, Ασπροκκλήσιον, 460 people): 86 of 1,894 inpatient stays, 92 of 6,419 emergency visits, 52 of 46,990 ambulatory visits and 13 of 399 hospice stays have a discharge, none of the 44,214 wellness visits. Most common: routine discharge to home care (126), discharged home safe (37), discharge to home (29).
 - **Docs:** `LOCALIZATION.md` 4 (the "Fields exported by Java" paragraph), `COVERS_ISSUES.md`.
+
+## M6: prescription end date and dosage stay as the modules give them (user decision, 2026-12-13)
+- **Problem:** about 90% of cover prescriptions had an end date and 72% a dosage, and the application expects both.
+- **Decision:** nothing is filled in. An empty `STOP` means the medicine is ongoing (the module never stops it) and an empty `DOSAGE` means the module gave no prescription details. A made-up date or dose would be invented data. No code or data changed, so no test was needed.
+- **Docs:** `LOCALIZATION.md` 4 (fields exported by Java), `COVERS_ISSUES.md` (M6 `accepted`, limit L14).
+
+## M7: user fields stay out of patients.csv (user decision, 2026-12-13)
+- **Problem:** the application's `User` has `password`, `role`, `weight` and `height`, and `patients.csv` has none of them.
+- **Decision:** nothing is added. Password and role are not simulated and belong to the application. Weight and height change over a life, so one value in `patients.csv` could mislead. They stay as dated observations in `observations.csv`. No code or data changed, so no test was needed.
+- **Docs:** `LOCALIZATION.md` 2.11, `COVERS_ISSUES.md` (M7 `accepted`, limit L15).
