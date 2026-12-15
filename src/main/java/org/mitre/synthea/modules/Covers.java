@@ -42,44 +42,58 @@ import org.mitre.synthea.world.concepts.VitalSign;
  * Covers: community exams in settlements that have no health care unit. A team of doctors of the
  * hospital travels to the settlement on a fixed schedule and examines the residents who come.
  *
- * <p>At the step that contains a cover, a resident may attend, with a probability drawn from a
- * random generator that belongs to the person and the cover. The exam is a real wellness encounter
- * of the record, started before the modules of the step run ({@link #begin}) and finished after
- * them ({@link #end}). The modules listed in {@code generate.covers.modules} run in it as at any
- * check-up: they diagnose, prescribe and vaccinate. Laboratory tests, reports and imaging are left
- * out, and the other modules wait for the next real wellness visit. Diagnoses, prescriptions,
- * vaccinations and referrals come only from what those modules do. The doctor adds the vital
- * signs that no module recorded and a description.
+ * <p>A cover does not draw its patients by chance. The visits that the modules plan anyway (a
+ * symptom visit, a problem visit, a regular check) take place at a cover when the table in
+ * {@code generate.covers.visits_file} says that nothing in the visit needs more than a doctor with
+ * minimal equipment, the person lives in a settlement with a cover that week, and a doctor has a
+ * free quarter-hour ({@link #visit}). The visit is then a real encounter of the record, with the
+ * cover's doctor and unit, and the module goes on in it as at any visit: it diagnoses and
+ * prescribes. It is moved to the date of the cover when the step ends ({@link #end}). A cover has
+ * no laboratory and no imaging, so a module that reaches a laboratory test, a report or an
+ * imaging study waits there ({@link #holdsTest}), the person is referred to the hospital, and
+ * the module goes on at the visit there, 1 to 14 days later. Diagnoses, prescriptions,
+ * vaccinations and referrals come only from what the modules do and from that rule. The doctor
+ * adds the vital signs that no module recorded and a description.
  *
  * <p>Covers are off unless {@code generate.covers.schedule_file} is set. The sites file has the
  * columns VILLAGE, AREA, MUNICIPALITY, EXAMLOCATION, LAT, LON, POPULATION, FACILITY (the id of a
  * provider). The schedule file has DATE, START, END (local time), VILLAGE, ROUTE and TEAM (the
  * doctors of the team, written HOSPITAL#n for doctor n of a hospital). Further properties:
- * {@code generate.covers.timezone}, {@code attendance}, {@code age_minimum}, {@code older_age},
- * {@code older_factor}, {@code max_expected_attendees} and {@code modules}.
+ * {@code generate.covers.timezone}, {@code visits_file} and {@code skip_submodules}.
  */
 public final class Covers {
   /** Property: the sites file. */
   public static final String SITES_FILE = "generate.covers.sites_file";
+  /** Property: the table of the visit steps that can take place at a cover. */
+  public static final String VISITS_FILE = "generate.covers.visits_file";
   /** Property: the schedule file. Covers are off when it is empty. */
   public static final String SCHEDULE_FILE = "generate.covers.schedule_file";
   /**
    * Value of the category of the vital sign observations of a cover.
    */
   public static final String VITAL_SIGNS = "vital-signs";
-  /** SNOMED CT: encounter for check up. */
-  public static final Code EXAM = new Code("SNOMED-CT", "185349003",
-      "Encounter for check up (procedure)");
+  /** SNOMED CT: patient referral, for a test that a cover cannot do. */
+  public static final Code REFERRAL = new Code("SNOMED-CT", "3457005",
+      "Patient referral (procedure)");
+  /** The name that holds the encounter of the hospital visit after a referral from a cover. */
+  public static final String REFERRAL_VISIT = "Cover referral visit";
+  /** SNOMED CT: consultation for treatment, the hospital visit after a referral. */
+  public static final Code CONSULTATION = new Code("SNOMED-CT", "698314001",
+      "Consultation for treatment (procedure)");
   /** Attribute: the id of the cover whose exam is going on. */
   private static final String ACTIVE = "cover_exam_active";
   /** Attribute: the time of the exam inside the cover. */
   private static final String ACTIVE_START = "cover_exam_start";
-  /** Attribute: the start times of the steps in which the person had a cover exam. */
-  private static final String EXAM_STEPS = "cover_exam_steps";
-  /** How long after the start of its step the states of a cover exam have their time. */
-  private static final long EXAM_FLOW_MILLIS = TimeUnit.DAYS.toMillis(1);
-  /** The share of older residents assumed when the attendance of a village is capped. */
-  private static final double OLDER_SHARE = 0.25;
+  /** Attribute: the cover and the cell of a visit that is about to start at a cover. */
+  private static final String PLANNED = "cover_planned";
+  /** Attribute: the modules that wait for a test that a cover cannot do. */
+  private static final String WAITING = "cover_waiting_modules";
+  /** Attribute: the time of the cover exam that referred the person to the hospital. */
+  private static final String REFERRED_FROM = "cover_referred_from";
+  /** Attribute: the id of the cover that referred the person to the hospital. */
+  private static final String REFERRED_BY = "cover_referred_by";
+  /** Attribute: the end of the step that is going on, in milliseconds. */
+  private static final String WINDOW_TO = "cover_window_to";
   /** The most known conditions that the description of a visit names. */
   private static final int KNOWN_SHOWN = 6;
   /** Time reserved for one attendee at a cover. */
@@ -121,8 +135,6 @@ public final class Covers {
     public final Provider facility;
     /** The doctors. */
     public final List<Clinician> team;
-    /** The probability scale of the settlement (1 unless capped). */
-    final double scale;
     /** Patients who attended, set when the record is exported. */
     public final AtomicInteger examined = new AtomicInteger();
     /** Attendees with a later visit that needs follow-up, set when the record is exported. */
@@ -136,7 +148,7 @@ public final class Covers {
     }
 
     Cover(String id, Map<String, String> site, Map<String, String> row, long start, long stop,
-        int visitNumber, Provider facility, List<Clinician> team, double scale) {
+        int visitNumber, Provider facility, List<Clinician> team) {
       this.id = id;
       this.date = row.get("DATE");
       this.village = site.get("VILLAGE");
@@ -151,7 +163,6 @@ public final class Covers {
       this.visitNumber = visitNumber;
       this.facility = facility;
       this.team = team;
-      this.scale = scale;
     }
   }
 
@@ -160,12 +171,8 @@ public final class Covers {
     final Map<String, TreeMap<Long, Cover>> byVillage = new HashMap<>();
     final Map<String, Cover> byId = new HashMap<>();
     final List<Cover> all = new ArrayList<>();
-    final double attendance = Config.getAsDouble("generate.covers.attendance", 0.06);
-    final int ageMinimum = Config.getAsInteger("generate.covers.age_minimum", 5);
-    final int olderAge = Config.getAsInteger("generate.covers.older_age", 65);
-    final double olderFactor = Config.getAsDouble("generate.covers.older_factor", 2.5);
-    /** The modules (by name) that run at a cover. */
-    final Set<String> modules = new HashSet<>();
+    /** The visit steps that can take place at a cover: module name, then step names. */
+    final Map<String, Set<String>> visits = new HashMap<>();
     /** The submodules (by name) that are left out of a cover exam. */
     final Set<String> skippedSubmodules = new HashSet<>();
   }
@@ -204,7 +211,6 @@ public final class Covers {
   private static Schedule load() throws IOException {
     Schedule result = new Schedule();
     ZoneId zone = ZoneId.of(Config.get("generate.covers.timezone", "UTC"));
-    double maxExpected = Config.getAsDouble("generate.covers.max_expected_attendees", 8);
     Map<String, Map<String, String>> sites = new HashMap<>();
     for (Map<String, String> site : read(Config.get(SITES_FILE))) {
       sites.put(site.get("VILLAGE"), site);
@@ -213,9 +219,13 @@ public final class Covers {
     for (Provider provider : Provider.getProviderList()) {
       providers.put(provider.id, provider);
     }
-    for (String name : Config.get("generate.covers.modules", "").split(",")) {
-      if (!name.trim().isEmpty()) {
-        result.modules.add(name.trim());
+    String visitsFile = Config.get(VISITS_FILE, "");
+    if (!visitsFile.isEmpty()) {
+      for (Map<String, String> row : read(visitsFile)) {
+        if ("yes".equals(row.get("VERDICT"))) {
+          result.visits.computeIfAbsent(row.get("MODULE"), m -> new HashSet<>())
+              .add(row.get("STATE"));
+        }
       }
     }
     for (String name : Config.get("generate.covers.skip_submodules", "").split(",")) {
@@ -257,12 +267,8 @@ public final class Covers {
       if (team.isEmpty()) {
         throw new IllegalArgumentException("no doctor for the cover " + row);
       }
-      double population = Double.parseDouble(site.get("POPULATION"));
-      double expected = result.attendance * population
-          * (1 + (result.olderFactor - 1) * OLDER_SHARE);
-      double scale = expected > maxExpected ? maxExpected / expected : 1.0;
       int visit = visits.merge(row.get("VILLAGE"), 1, Integer::sum);
-      Cover cover = new Cover(id, site, row, start, stop, visit, facility, team, scale);
+      Cover cover = new Cover(id, site, row, start, stop, visit, facility, team);
       result.byVillage.computeIfAbsent(cover.village, v -> new TreeMap<>()).put(start, cover);
       result.byId.put(id, cover);
       result.all.add(cover);
@@ -298,36 +304,125 @@ public final class Covers {
   }
 
   /**
-   * Whether a time belongs to a cover exam of the person: modules that are held up by a procedure
-   * with a duration go on in a later step, with the time of the exam, so the exam does not end
-   * with its step.
+   * Whether the person is in a cover exam now: the visit that is going on is held at a cover.
    * @param person the person
    * @param time the time of a state
-   * @return true if the time is in the first day of a step in which the person had a cover exam
+   * @return true while a visit that takes place at a cover is open
    */
-  @SuppressWarnings("unchecked")
   public static boolean inExam(Person person, long time) {
-    Object steps = person.attributes.get(EXAM_STEPS);
-    if (steps == null) {
+    if (!active(person) || !person.hasCurrentEncounter()) {
       return false;
     }
-    for (Long from : (List<Long>) steps) {
-      if (time >= from && time < from + EXAM_FLOW_MILLIS) {
-        return true;
-      }
-    }
-    return false;
+    List<Encounter> encounters = person.record.encounters;
+    Encounter last = encounters.isEmpty() ? null : encounters.get(encounters.size() - 1);
+    return last != null && last.coverId != null && !last.ended;
   }
 
   /**
-   * Whether a module may use the wellness visit that is going on. A module that needs tests or
-   * imaging is kept out of a cover exam and waits for the next real wellness visit.
+   * Whether a state that needs a laboratory or imaging has to wait. A cover has none, so a module
+   * that reaches such a state in a cover exam waits there, the person is referred to the hospital
+   * and the module goes on at the hospital visit that follows ({@link #referralDue}), or at the
+   * next wellness visit if that comes first.
+   *
    * @param person the person
-   * @param moduleName the name of the module
-   * @return true outside a cover exam, and for the modules a doctor can run at a cover
+   * @param time the time of the state
+   * @param module the name of the module (or submodule) that holds the state
+   * @param test the code of the test, for the referral
+   * @return true if the state must wait
    */
-  public static boolean moduleMayRun(Person person, String moduleName) {
-    return !active(person) || schedule().modules.contains(moduleName);
+  @SuppressWarnings("unchecked")
+  public static boolean holdsTest(Person person, long time, String module, Code test) {
+    Set<String> waiting = (Set<String>) person.attributes.get(WAITING);
+    if (inExam(person, time)) {
+      if (waiting == null) {
+        waiting = new HashSet<>();
+        person.attributes.put(WAITING, waiting);
+      }
+      waiting.add(module);
+      refer(person, test);
+      // the visit at the cover ends here, the person is free to go to the hospital
+      Encounter exam = person.record.encounters.get(person.record.encounters.size() - 1);
+      person.record.encounterEnd(time, EncounterType.fromString(exam.type));
+      person.releaseCurrentEncounter(time, person.getCurrentEncounterModule());
+      return true;
+    }
+    if (waiting == null || !waiting.contains(module)) {
+      return false;
+    }
+    if (!active(person) && person.hasCurrentEncounter() && (
+        REFERRAL_VISIT.equals(person.getCurrentEncounterModule())
+        || EncounterModule.NAME.equals(person.getCurrentEncounterModule())
+        && Boolean.TRUE.equals(person.attributes.get(EncounterModule.ACTIVE_WELLNESS_ENCOUNTER)))) {
+      waiting.remove(module);
+      return false;
+    }
+    return true;
+  }
+
+  /** Refer the person to the hospital for a test that the cover cannot do. */
+  private static void refer(Person person, Code test) {
+    Encounter exam = null;
+    for (int i = person.record.encounters.size() - 1; i >= 0 && exam == null; i--) {
+      if (person.record.encounters.get(i).coverId != null) {
+        exam = person.record.encounters.get(i);
+      }
+    }
+    if (exam == null) {
+      return;
+    }
+    HealthRecord.Procedure referral = null;
+    for (HealthRecord.Procedure procedure : exam.procedures) {
+      if (REFERRAL.code.equals(procedure.codes.get(0).code)) {
+        referral = procedure;
+      }
+    }
+    if (referral == null) {
+      referral = person.record.new Procedure(exam.start, REFERRAL.display);
+      referral.codes.add(REFERRAL);
+      exam.procedures.add(referral);
+      exam.claim.addLineItem(referral);
+      person.attributes.put(REFERRED_FROM, person.attributes.containsKey(ACTIVE_START)
+          ? person.attributes.get(ACTIVE_START) : exam.start);
+      person.attributes.put(REFERRED_BY, exam.coverId);
+    }
+    for (Code reason : referral.reasons) {
+      if (reason.code.equals(test.code)) {
+        return;
+      }
+    }
+    referral.reasons.add(test);
+  }
+
+  /**
+   * Whether the referral from a cover calls for a visit at the hospital now: one day after the
+   * exam at the earliest, at the first step that starts after that.
+   * @param person the person
+   * @param time the start of the step
+   * @return true if the person was referred and the visit has not happened yet
+   */
+  public static boolean referralDue(Person person, long time) {
+    Object from = person.attributes.get(REFERRED_FROM);
+    return from != null && time >= (Long) from + TimeUnit.DAYS.toMillis(1);
+  }
+
+  /**
+   * The hospital to which the person was referred, if the referral has not been seen yet.
+   * @param person the person
+   * @return the hospital that sent the team, or null
+   */
+  public static Provider referralProvider(Person person) {
+    Object id = person.attributes.get(REFERRED_BY);
+    Cover cover = id == null ? null : byId((String) id);
+    return cover == null ? null : cover.facility;
+  }
+
+  /**
+   * The referral was seen: the visit at the hospital has started, or a wellness visit came first.
+   * @param person the person
+   */
+  public static void referralSeen(Person person) {
+    person.attributes.remove(REFERRED_FROM);
+    person.attributes.remove(REFERRED_BY);
   }
 
   /**
@@ -353,76 +448,116 @@ public final class Covers {
   }
 
   /**
-   * Start the cover exam of a person who attends a cover that falls in this step, before the
-   * modules of the step run. The exam is a real wellness encounter in the record, so the modules
-   * that may run at a cover (see {@link #moduleMayRun}) diagnose, prescribe and vaccinate in it as
-   * at any check-up, but laboratory tests, reports and imaging are left out. Call {@link #end}
-   * when the modules have run.
+   * Note the window of the step that is about to run, so that a visit that a module starts in it
+   * can move to a cover of the same step ({@link #plan}).
    *
    * @param person the person, already updated for the step
    * @param from start of the step window, in milliseconds
    * @param to end of the step window (exclusive), in milliseconds
    */
-  @SuppressWarnings("unchecked")
   public static void begin(Person person, long from, long to) {
-    if (!enabled() || person.hasCurrentEncounter()) {
-      return;
+    if (enabled()) {
+      person.attributes.put(WINDOW_TO, to);
     }
-    Object city = person.attributes.get(Person.CITY);
-    NavigableMap<Long, Cover> covers = city == null ? null : schedule().byVillage.get(city);
-    if (covers == null) {
-      return;
+  }
+
+  /**
+   * Decide whether a visit that a module is about to start takes place at a cover. It does if the
+   * table of visits says that the step can ({@code generate.covers.visits_file}), the person
+   * lives in a settlement that has a cover later in the step, and a doctor of the team has a free
+   * quarter-hour in which the person has no other visit. The choice is kept until
+   * {@link #started}, which the caller runs after the encounter was created.
+   *
+   * @param person the person
+   * @param time the time the visit would start
+   * @param module the name of the module that holds the step
+   * @param step the name of the Encounter state
+   * @param type the type of the visit
+   * @return true if the visit moves to a cover
+   */
+  public static boolean plan(Person person, long time, String module, String step,
+      EncounterType type) {
+    person.attributes.remove(PLANNED);
+    if (!enabled() || type == EncounterType.VIRTUAL || person.attributes.get(WINDOW_TO) == null
+        || active(person)) {
+      return false;
     }
     Schedule s = schedule();
-    long born = (long) person.attributes.get(Person.BIRTHDATE);
-    for (Cover cover : covers.subMap(from, true, to, false).values()) {
-      if (cover.start < born || !person.alive(cover.start)) {
-        continue;
-      }
-      int age = person.ageInYears(cover.start);
-      if (age < s.ageMinimum) {
+    Set<String> steps = s.visits.get(module);
+    Object city = person.attributes.get(Person.CITY);
+    if (steps == null || !steps.contains(step) || city == null) {
+      return false;
+    }
+    NavigableMap<Long, Cover> covers = s.byVillage.get(city);
+    if (covers == null) {
+      return false;
+    }
+    long to = (Long) person.attributes.get(WINDOW_TO);
+    for (Cover cover : covers.subMap(time, true, to, false).values()) {
+      if (!person.alive(cover.start)) {
         continue;
       }
       DefaultRandomNumberGenerator random = new DefaultRandomNumberGenerator(
-          (person.attributes.get(Person.ID) + "|" + cover.id).hashCode());
-      double p = s.attendance * (age >= s.olderAge ? s.olderFactor : 1.0) * cover.scale;
-      if (random.rand() < p) {
-        // a free quarter-hour of one doctor inside the exam period: a doctor sees one patient
-        // at a time, and the person is in one place at a time, so a person who finds no free
-        // quarter-hour, or who is in hospital or at another visit, does not attend the cover
-        int doctors = cover.team.size();
-        int cells = (int) Math.max(1, (cover.stop - cover.start) / VISIT_MILLIS) * doctors;
-        int first = random.randInt(cells);
-        int cell = -1;
-        for (int k = 0; k < cells && cell < 0; k++) {
-          int candidate = (first + k) % cells;
-          long slot = cover.start + (long) (candidate / doctors) * VISIT_MILLIS;
-          if (!busy(person, slot) && cover.book(candidate)) {
-            cell = candidate;
-          }
+          (person.attributes.get(Person.ID) + "|" + cover.id + "|" + step).hashCode());
+      // a free quarter-hour of one doctor inside the exam period: a doctor sees one patient at
+      // a time, and the person is in one place at a time
+      int doctors = cover.team.size();
+      int cells = (int) Math.max(1, (cover.stop - cover.start) / VISIT_MILLIS) * doctors;
+      int first = random.randInt(cells);
+      for (int k = 0; k < cells; k++) {
+        int cell = (first + k) % cells;
+        long slot = cover.start + (long) (cell / doctors) * VISIT_MILLIS;
+        if (!busy(person, slot) && cover.book(cell)) {
+          person.attributes.put(PLANNED, new Object[] {cover.id, cell});
+          return true;
         }
-        if (cell < 0) {
-          continue;
-        }
-        long start = cover.start + (long) (cell / doctors) * VISIT_MILLIS;
-        person.reserveCurrentEncounter(from, EncounterModule.NAME);
-        Encounter encounter = person.encounterStart(from, EncounterType.WELLNESS);
-        encounter.codes.add(EXAM);
-        encounter.name = "Community cover exam";
-        encounter.provider = cover.facility;
-        encounter.clinician = cover.team.get(cell % doctors);
-        encounter.coverId = cover.id;
-        cover.facility.incrementEncounters(EncounterType.WELLNESS, Utilities.getYear(start));
-        encounter.clinician.incrementEncounters();
-        person.attributes.put(EncounterModule.ACTIVE_WELLNESS_ENCOUNTER, true);
-        person.attributes.put(ACTIVE, cover.id);
-        person.attributes.put(ACTIVE_START, start);
-        ((List<Long>) person.attributes.computeIfAbsent(EXAM_STEPS, k -> new ArrayList<Long>()))
-            .add(from);
-        Immunizations.performEncounter(person, from);
-        return;
       }
     }
+    return false;
+  }
+
+  /**
+   * The cover where the visit that is about to be created takes place.
+   * @param person the person
+   * @return the cover, or null if the visit does not move to a cover
+   */
+  public static Cover planned(Person person) {
+    Object plan = person.attributes.get(PLANNED);
+    return plan == null ? null : byId((String) ((Object[]) plan)[0]);
+  }
+
+  /**
+   * The doctor of the visit that is about to be created at a cover.
+   * @param person the person
+   * @return the doctor
+   */
+  public static Clinician plannedDoctor(Person person) {
+    Object[] plan = (Object[]) person.attributes.get(PLANNED);
+    Cover cover = planned(person);
+    int cell = (Integer) plan[1];
+    Clinician doctor = cover.team.get(cell % cover.team.size());
+    doctor.incrementEncounters();
+    return doctor;
+  }
+
+  /**
+   * Mark the visit that was just created as a visit at the planned cover. It is moved to the date
+   * of the cover when the step ends ({@link #end}).
+   *
+   * @param person the person
+   * @param encounter the visit, created with the doctor and the unit of the cover
+   */
+  public static void started(Person person, Encounter encounter) {
+    Object[] plan = (Object[]) person.attributes.remove(PLANNED);
+    if (plan == null || encounter == null) {
+      return;
+    }
+    Cover cover = byId((String) plan[0]);
+    int cell = (Integer) plan[1];
+    encounter.coverId = cover.id;
+    person.attributes.put(ACTIVE, cover.id);
+    person.attributes.put(ACTIVE_START,
+        cover.start + (long) (cell / cover.team.size()) * VISIT_MILLIS);
   }
 
   /**
@@ -508,7 +643,16 @@ public final class Covers {
     for (HealthRecord.Procedure procedure : encounter.procedures) {
       String display = procedure.codes.get(0).display;
       if (display.toLowerCase().contains("referral")) {
-        referrals.add(display.replaceAll(" \\(.*\\)$", "").toLowerCase());
+        String text = display.replaceAll(" \\(.*\\)$", "").toLowerCase();
+        if (REFERRAL.code.equals(procedure.codes.get(0).code) && procedure.reasons != null
+            && !procedure.reasons.isEmpty()) {
+          List<String> tests = new ArrayList<>();
+          for (Code reason : procedure.reasons) {
+            tests.add(reason.display.replaceAll(" \\(.*\\)$", "").toLowerCase());
+          }
+          text += " for " + String.join(" and ", tests);
+        }
+        referrals.add(text);
       }
     }
     return referrals;

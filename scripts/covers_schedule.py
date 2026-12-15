@@ -7,8 +7,8 @@ config/<cc>/geography/demographics.csv whose name is not the city of any facilit
 config/<cc>/providers. They are grouped into routes of 2 to 3 neighbouring settlements that are
 visited on the same day, one after the other: the hospital, then each site (EXAM_HOURS of exam
 each), with a drive between them of distance / DRIVE_KMH hours, kept between TRAVEL_MIN and
-TRAVEL_MAX hours (mountain roads) and rounded to a quarter of an hour. A route is held twice a
-month, in the 1st and 3rd or the 2nd and 4th week, on a weekday fixed per route. The team of a
+TRAVEL_MAX hours (mountain roads) and rounded to a quarter of an hour. A route is held every
+week, on a weekday fixed per route. The team of a
 route is HOSPITAL#n entries, doctors n of the hospital (team sizes rotate 1, 2, 3, 2), and no
 doctor is in two places at once.
 Usage: python3 scripts/covers_schedule.py gr|al
@@ -30,7 +30,6 @@ SITE_COUNT = 15
 DOCTORS = 6
 ROUTE_MAX = 3
 TEAM_SIZES = [1, 2, 3, 2]
-WEEK_PAIRS = [(0, 2), (1, 3)]
 COUNTRY = {
     "gr": {"municipality": "Δήμος Φιλιατών", "place": "Κέντρο οικισμού "},
     "al": {"municipality": "Bashkia Finiq", "place": "Qendra e fshatit "},
@@ -54,10 +53,12 @@ def travel_hours(km):
     return math.ceil(hours * 4 - 1e-9) / 4
 
 
-def nth_weekday(year, month, weekday, n):
-    first = datetime.date(year, month, 1)
-    day = first + datetime.timedelta(days=(weekday - first.weekday()) % 7 + 7 * n)
-    return day if day.month == month else None
+def weekdays(weekday):
+    """Every date of a weekday (Monday is 0) from START_DATE to END_DATE."""
+    day = START_DATE + datetime.timedelta(days=(weekday - START_DATE.weekday()) % 7)
+    while day <= END_DATE:
+        yield day
+        day += datetime.timedelta(days=7)
 
 
 def build(country):
@@ -88,14 +89,13 @@ def build(country):
                 route.append(nxt)
                 left.remove(nxt)
             routes.append((unit_id, route))
-    # one slot (weekday and week pair) per route; every unit of the team must be free in it
+    # one slot (weekday) per route; every unit of the team must be free in it
     busy, schedule = set(), []
     next_doctor = {u[0]: 0 for u in units}  # the doctors take turns, so that all of them go out
     unit_point = dict(units)
     for i, (unit_id, route) in enumerate(routes):
         size = TEAM_SIZES[i % len(TEAM_SIZES)]
-        for slot in sorted(((w, p) for p in range(len(WEEK_PAIRS)) for w in range(5)),
-                           key=lambda s: ((s[0] - i) % 5, s[1])):
+        for slot in sorted(range(5), key=lambda w: (w - i) % 5):
             free = [d for d in range(1, DOCTORS + 1) if (unit_id, d, slot) not in busy]
             if len(free) < size:
                 continue
@@ -112,21 +112,17 @@ def build(country):
                   where[n][0], where[n][1], population[n],
                   next(u for u, names in served.items() if n in names)] for n in sites]
     rows = []
-    for number, route, (weekday, pair), team, origin in schedule:
-        for month in range(START_DATE.year * 12 + START_DATE.month - 1, END_DATE.year * 12 + END_DATE.month):
-            for week in WEEK_PAIRS[pair]:
-                day = nth_weekday(month // 12, month % 12 + 1, weekday, week)
-                if day is None or not START_DATE <= day <= END_DATE:
-                    continue
-                start = datetime.datetime.combine(day, DAY_START)
-                here = unit_point[origin]
-                for site in route:
-                    start += datetime.timedelta(hours=travel_hours(distance(here, where[site])))
-                    here = where[site]
-                    end = start + datetime.timedelta(hours=EXAM_HOURS)
-                    rows.append([day.isoformat(), start.strftime("%H:%M"), end.strftime("%H:%M"), site,
-                                 "R%02d" % number, ";".join(team)])
-                    start = end
+    for number, route, weekday, team, origin in schedule:
+        for day in weekdays(weekday):
+            start = datetime.datetime.combine(day, DAY_START)
+            here = unit_point[origin]
+            for site in route:
+                start += datetime.timedelta(hours=travel_hours(distance(here, where[site])))
+                here = where[site]
+                end = start + datetime.timedelta(hours=EXAM_HOURS)
+                rows.append([day.isoformat(), start.strftime("%H:%M"), end.strftime("%H:%M"), site,
+                             "R%02d" % number, ";".join(team)])
+                start = end
     rows.sort(key=lambda r: (r[0], r[1], r[3]))
     return site_rows, rows
 

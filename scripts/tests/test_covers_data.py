@@ -39,7 +39,7 @@ class CoversDataTest(unittest.TestCase):
                 self.assertEqual(float(zips[s["VILLAGE"]]["LON"]), float(s["LON"]))
                 self.assertEqual(int(demo[s["VILLAGE"]]["TOT_POP"]), int(s["POPULATION"]))
 
-    def test_every_site_is_visited_twice_a_month_in_the_years_2025_and_2026(self):
+    def test_every_site_is_visited_every_week_in_the_years_2025_and_2026(self):
         for cc in ("gr", "al"):
             sites, schedule, providers, demo, zips = self.check(cc)
             by_site = defaultdict(list)
@@ -47,15 +47,11 @@ class CoversDataTest(unittest.TestCase):
                 by_site[r["VILLAGE"]].append(datetime.date.fromisoformat(r["DATE"]))
             self.assertEqual({s["VILLAGE"] for s in sites}, set(by_site))
             for village, days in by_site.items():
-                self.assertEqual(48, len(days), village)
-                self.assertEqual(datetime.date(2025, 1, 1) <= min(days), True)
-                self.assertTrue(max(days) <= datetime.date(2026, 12, 31))
+                days.sort()
+                self.assertTrue(datetime.date(2025, 1, 1) <= days[0] <= datetime.date(2025, 1, 7))
+                self.assertTrue(datetime.date(2026, 12, 25) <= days[-1] <= datetime.date(2026, 12, 31))
                 self.assertEqual(1, len({d.weekday() for d in days}), village)
-                per_month = defaultdict(list)
-                for d in days:
-                    per_month[(d.year, d.month)].append((d.day - 1) // 7)
-                weeks = {tuple(sorted(w)) for w in per_month.values()}
-                self.assertTrue(weeks in ({(0, 2)}, {(1, 3)}), (village, weeks))
+                self.assertEqual({7}, {(b - a).days for a, b in zip(days, days[1:])}, village)
 
     def test_routes_visit_two_or_three_villages_in_a_day_without_overlap(self):
         for cc in ("gr", "al"):

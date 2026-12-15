@@ -854,3 +854,44 @@ Found by reading both outputs (Greece 3,310 exams, Albania 2,060). Status is upd
 - **Problem:** the application's `User` has `password`, `role`, `weight` and `height`, and `patients.csv` has none of them.
 - **Decision:** nothing is added. Password and role are not simulated and belong to the application. Weight and height change over a life, so one value in `patients.csv` could mislead. They stay as dated observations in `observations.csv`. No code or data changed, so no test was needed.
 - **Docs:** `LOCALIZATION.md` 2.11, `COVERS_ISSUES.md` (M7 `accepted`, limit L15).
+
+## L8: the limit text matches D1 (user request, 2026-12-14)
+- **Problem:** limit L8 in `COVERS_ISSUES.md` described the project's own hospital visit after a referral (1 to 32 days) and gave counts from before D1. D1 removed that mechanism.
+- **Change:** L8 now says that a follow-up after a cover comes only from the modules' own flow, and that a person who needs one near the end of 2026 has none because the simulation ends. The old counts are gone. Only documentation changed, so no test was run.
+- **Docs:** `COVERS_ISSUES.md`.
+
+## D2: covers carry the primary care of the cover villages (user decision, 2026-12-14)
+- **Decision:** planned wellness and minor ambulatory visits of cover-village residents take place at a cover when one falls within 7 days (emergency, urgent care, inpatient and hospital specialist visits are never moved). Covers become weekly. When a module at a cover reaches a laboratory or imaging step, the person is referred to the hospital for a full check-up 1 to 14 days later (the equipment rule, which narrows D1). Recorded in `COVERS_ISSUES.md`. Nothing is implemented yet, so no test was run.
+
+## D2 revised: need-driven covers (user decision, 2026-12-15)
+- **Decision:** covers take the need-driven primary care of the cover villages: symptom visits, problem visits and regular checks that cannot need a test move to a weekly cover, and everything else (routine wellness, lab-heavy follow-ups and check-ups, emergency, urgent care, inpatient, specialist) stays at the hospital. A module that reaches a laboratory or imaging step in a cover exam waits, the exam records a referral with the test as its reason, and a plain outpatient visit at the hospital follows 1 to 14 days later. The random attendance is removed. Measurements and risks are in `COVERS_ISSUES.md`. A first version of the rule applied to routine check-ups referred 293 of 374 exams (78%), mostly for a blood sugar test, which is why routine wellness stays at the hospital.
+- **Status:** only the equipment rule is written. Nothing else is built. The docs are not updated yet.
+
+## D2 piece (a): the referral visit is a plain hospital visit (user request, 2026-12-15)
+- **Problem:** the hospital visit after a referral from a cover was a full wellness check-up, which woke the routine modules and restarted the routine check-up clock.
+- **Change:** `EncounterModule` creates an outpatient visit ("Consultation for treatment", SNOMED 698314001) under its own name `Cover referral visit` at the hospital that sent the team, at the first step that starts a day or more after the exam. It has no immunizations, the wellness modules do not take it for a wellness visit, and it ends at the end of the step. `Covers.holdsTest` lets a waiting module go on in it, or in a routine wellness visit that comes first (which also settles the referral).
+- **Check:** `CoversTest` (referral visit is outpatient, at the facility of the cover, 1 to 14 days after the exam, with the waiting test recorded in it, and no immunization) and checkstyle pass. The full suite and a village run are not done yet. `LOCALIZATION.md`, `CLAUDE.md`, `COVERS_SPEC.md` and the report script are updated when the D2 pieces are finished.
+
+## D2 piece (b): the table of visits that can take place at a cover (user request, 2026-12-15)
+- **Problem:** the simulation has to know which module visit steps a doctor can do in a village. The label of a visit does not say it: "Encounter for problem" is asthma and also dialysis or valve surgery referrals.
+- **Change:** `scripts/covers_visits.py gr|al` writes `config/<cc>/covers/visits.csv` from the module files a run loads: one line per symptom, problem or regular-check step (ambulatory or outpatient), with the laboratory or imaging states, the procedures that take time and the delays inside it, and a verdict. A step is no if a procedure that takes time is inside, if its module is in `config/common/covers/hospital_only.csv` (22 modules, each with its reason), or if it is a regular check with a laboratory or imaging state.
+- **Check:** `scripts/tests/test_covers_visits.py` (the table matches the modules, the verdicts follow the rules, an excluded module is never yes). 98 script tests pass. Result for both countries: 122 steps, 43 yes (23 modules). No Java and no simulation change, so no run.
+- **Docs:** `COVERS_ISSUES.md`. `LOCALIZATION.md` and the report script are updated when the D2 pieces are finished.
+
+## D2 piece (c): the visits that modules plan move to covers (user request, 2026-12-15)
+- **Problem:** cover exams were drawn by chance (6% a week), so they had nothing to do with the care a person needs.
+- **Change:** `Covers.plan` runs when an Encounter state of a module is about to start a visit. If the step is `yes` in `config/<cc>/covers/visits.csv` (new property `generate.covers.visits_file`), the person lives in a cover village, a cover of it falls later in the same step and a doctor has a free quarter-hour, the visit is created with the doctor and unit of the cover (`EncounterModule.createEncounter`) and moved to the cover date when the step ends (`Covers.end`). The module goes on as usual. A laboratory or imaging step in the visit ends it, records the referral and waits for the hospital visit (piece a). The random attendance and its properties are removed, and so are the age limit and the cap per cover.
+- **Check:** `CoversTest` rewritten (moved visits come only from the table, one patient per doctor and quarter-hour, a person in hospital and a virtual visit stay, nothing changes before the first cover, referral and resume). Checkstyle clean (only the old warnings). One-village run (GR, 460 people, whole histories, twice-monthly covers): 215 cover visits, 7 referred, 2025 and 2026 alike. The run was deleted.
+- **Docs:** `LOCALIZATION.md`, `CLAUDE.md`, `COVERS_SPEC.md` and the report script are updated when the D2 pieces are finished.
+
+## D2 piece (d): weekly covers (user request, 2026-12-15)
+- **Problem:** with two covers a month per village, few module visits found a cover in their week.
+- **Change:** `scripts/covers_schedule.py` holds each route every week on its weekday (it was the 1st and 3rd or 2nd and 4th week). Sites, routes, teams and times are as before. `config/<cc>/covers/schedule.csv` regenerated: 1,566 covers per country instead of 720.
+- **Check:** `test_covers_data.py` now asks for a visit every 7 days from the first week of 2025 to the last of 2026, still with no doctor in two places. 98 script tests and the geography check pass. One-village run (GR, 460 people, whole histories): 301 cover visits (215 with the old schedule), 8 referred, before the duration fix below. The run was deleted.
+- **Docs:** `LOCALIZATION.md` (2.11), `CLAUDE.md` and `COVERS_SPEC.md` are updated when the D2 pieces are finished.
+
+## D2 fix: procedures with a duration (found by the full suite, 2026-12-15)
+- **Problem:** the table of visits treated only a `duration` key as a timed procedure, but modules give the length of a procedure as `distribution` and `unit` (sleep apnea assessment 30 to 60 minutes). Synthea finishes such a step in a later simulation step, so the visit ran past the cover slot and a result was recorded after the visit was moved. Two `CoversTest` tests failed in the full suite and passed alone.
+- **Change:** `scripts/covers_visits.py` counts a Procedure with `duration` or `distribution` as timed. 36 of 122 steps (19 modules) are yes (were 43 and 23).
+- **Check:** one-village run (GR, 460 people, whole histories): 289 cover visits (153 in 2025, 136 in 2026), 1 referred, none crossing midnight. Full suite rerun below.
+- **Full suite after the fix:** BUILD SUCCESSFUL (test, checkstyleMain, checkstyleTest, 6m 50s), only the old checkstyle warnings. The referral test now uses a table that opens every visit without a timed procedure, because the real table has almost no visit that reaches a test, and counts visits within 14 days instead of requiring all of them (a hospital stay holds the visit back).

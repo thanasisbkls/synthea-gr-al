@@ -1,0 +1,123 @@
+MODULE,STATE,CLASS,CODE,DESCRIPTION,KIND,TESTS,TIMED,DELAYS,VERDICT,WHY
+AIS_From_School_Screening_to_SOSORT_Recommendations Module,3_Months_Monitoring_Encounter,ambulatory,390906007,Follow-up encounter (procedure),check,0,0,0,no,hospital only: school screening programme
+AIS_From_School_Screening_to_SOSORT_Recommendations Module,6_Months_Monitoring_Encounter,ambulatory,390906007,Follow-up encounter (procedure),check,0,0,0,no,hospital only: school screening programme
+AIS_From_School_Screening_to_SOSORT_Recommendations Module,FTRB_Post_Referral_Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,no,hospital only: school screening programme
+AIS_From_School_Screening_to_SOSORT_Recommendations Module,Followup_Orthopaedic_Encounter,ambulatory,390906007,Follow-up encounter (procedure),check,0,8,0,no,a procedure that takes time is inside
+AIS_From_School_Screening_to_SOSORT_Recommendations Module,Orthopaedic_Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,0,4,0,no,a procedure that takes time is inside
+AIS_From_School_Screening_to_SOSORT_Recommendations Module,PSSE_Post_Referral_Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,no,hospital only: school screening programme
+AIS_From_School_Screening_to_SOSORT_Recommendations Module,PTRB_Post_Referral_Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,no,hospital only: school screening programme
+AIS_From_School_Screening_to_SOSORT_Recommendations Module,SSB_Post_Referral_Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,no,hospital only: school screening programme
+AIS_From_School_Screening_to_SOSORT_Recommendations Module,Surgery_Post_Referral_Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,no,hospital only: school screening programme
+Allergic Rhinitis Module,Allergic_Rhinitis_Diagnosis,ambulatory,185345009,Encounter for symptom (procedure),symptom,0,0,0,yes,
+Allergies and Treatment Module,Allergist_Initial_Visit,ambulatory,185347001,Encounter for problem (procedure),problem,30,1,0,no,a procedure that takes time is inside
+anemia_sub Module,Anemia_Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,4,5,1,no,a procedure that takes time is inside
+anemia_sub Module,Consult_Referral_to_Experts_Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,2,0,0,yes,
+Asthma Module,Asthma_Diagnosis,ambulatory,185345009,Encounter for symptom (procedure),symptom,0,0,0,yes,
+Attention Deficit Disorder Module,ADHD_Diagnosis,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,yes,
+Attention Deficit Disorder Module,Behavior_Treatment_Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,0,1,0,no,a procedure that takes time is inside
+Breast_cancer Module,Breast Cancer Encounter,ambulatory,185345009,Encounter for symptom (procedure),symptom,42,6,0,no,a procedure that takes time is inside
+Breast_cancer Module,Neoadjuvant Chemo Before Surgery,ambulatory,185347001,Encounter for problem (procedure),problem,0,1,0,no,a procedure that takes time is inside
+Breast_cancer Module,Start New Chemo Cycle,ambulatory,185347001,Encounter for problem (procedure),problem,0,1,0,no,a procedure that takes time is inside
+chemotherapy_breast Module,Start New Cycle,ambulatory,185347001,Encounter for problem (procedure),problem,0,1,0,no,a procedure that takes time is inside
+hormonetherapy_breast Module,ER-encounter,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,no,hospital only: cancer care
+Surgery_Therapy_Breast Module,BCS Follow-Up Treatment,ambulatory,185347001,Encounter for problem (procedure),problem,0,9,1,no,a procedure that takes time is inside
+Surgery_Therapy_Breast Module,Mastectomy Follow-Up Therapy,ambulatory,185347001,Encounter for problem (procedure),problem,0,4,1,no,a procedure that takes time is inside
+Surgery_Therapy_Breast Module,Next Day Radiation Treatment,ambulatory,185347001,Encounter for problem (procedure),problem,0,3,0,no,a procedure that takes time is inside
+Bronchitis Module,Doctor_Visit,ambulatory,185345009,Encounter for symptom (procedure),symptom,0,3,0,no,a procedure that takes time is inside
+Cerebral Palsy Module,Followup_Cerebral_Palsy_Encounter,ambulatory,390906007,Follow-up encounter (procedure),check,0,1,0,no,a procedure that takes time is inside
+Colorectal Cancer Module,Biopsy_Followup,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,no,"hospital only: cancer care, and its first symptom visit is not certain enough to move"
+Colorectal Cancer Module,Chemotherapy_Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,2,0,0,no,"hospital only: cancer care, and its first symptom visit is not certain enough to move"
+Colorectal Cancer Module,Diagnostic_Colonoscopy_Encounter,ambulatory,185349003,Encounter for check up (procedure),check,0,1,0,no,a procedure that takes time is inside
+Colorectal Cancer Module,Followup_Colonoscopy_Encounter,ambulatory,185349003,Encounter for check up (procedure),check,0,1,0,no,a procedure that takes time is inside
+Colorectal Cancer Module,Oncologist_Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,no,"hospital only: cancer care, and its first symptom visit is not certain enough to move"
+Colorectal Cancer Module,Remission_Encounter,ambulatory,185349003,Encounter for check up (procedure),check,0,0,0,no,"hospital only: cancer care, and its first symptom visit is not certain enough to move"
+Colorectal Cancer Module,Routine_Colonoscopy_Encounter,ambulatory,185349003,Encounter for check up (procedure),check,2,1,0,no,a procedure that takes time is inside
+Colorectal Cancer Module,Symptom_Encounter,ambulatory,185345009,Encounter for symptom (procedure),symptom,0,0,0,no,"hospital only: cancer care, and its first symptom visit is not certain enough to move"
+Congestive Heart Failure Module,CHF initial workup encounter,ambulatory,185347001,Encounter for problem (procedure),problem,22,3,0,no,a procedure that takes time is inside
+Congestive Heart Failure Module,Followup CHF Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,3,0,0,no,hospital only: hospital-based care
+infection Module,Encounter for Test,ambulatory,185345009,Encounter for symptom (procedure),symptom,8,1,1,no,a procedure that takes time is inside
+Cystic Fibrosis Module,Quarterly_Checkup,ambulatory,185349003,Encounter for check up (procedure),check,0,5,0,no,a procedure that takes time is inside
+Dentures Module,Fitting Encounter,ambulatory,390906007,Follow-up encounter (procedure),check,0,1,0,no,a procedure that takes time is inside
+Dentures Module,Initial Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,1,2,0,no,a procedure that takes time is inside
+Dentures Module,Surgery Encounter,ambulatory,390906007,Follow-up encounter (procedure),check,0,7,0,no,a procedure that takes time is inside
+Dermatitis Module,Dermatologist_Visit,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,yes,
+Dermatitis Module,Dermatologist_Visit_For_Flare_Up,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,yes,
+Dermatitis Module,PCP_Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,yes,
+Dialysis Module,Dialysis_Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,0,1,0,no,a procedure that takes time is inside
+Dialysis Module,Physician Monthly Enc,ambulatory,185347001,Encounter for problem (procedure),problem,2,0,0,no,hospital only: hospital-based care
+Ear Infections Module,Ear_Infection_Encounter,outpatient,185345009,Encounter for symptom (procedure),symptom,0,0,0,yes,
+Fibromyalgia Module,Fibromyalgia_Diagnosis,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,yes,
+Food Allergies Module,PCP_Visit_For_Food_Allergy,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,yes,
+Gallstones Module,LC_Postoperative_Follow-up,ambulatory,185349003,Encounter for check up (procedure),check,0,0,0,yes,
+Gallstones Module,OC_Postoperative_Follow_up,ambulatory,185349003,Encounter for check up (procedure),check,0,0,0,yes,
+Gout Module,Gout_Diagnosis,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,yes,
+AVRr referral Module,Preoperative_Outpatient,ambulatory,390906007,Follow-up encounter (procedure),check,16,3,0,no,a procedure that takes time is inside
+AVRr referral Module,VHD Referral Consultation,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,no,hospital only: planned surgical care
+CABG referral Module,Cardiology Consultation Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,0,7,0,no,a procedure that takes time is inside
+CABG referral Module,Preoperative Outpatient,ambulatory,390906007,Follow-up encounter (procedure),check,21,3,0,no,a procedure that takes time is inside
+cabg_sequence Module,Cardiac Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,0,1,0,no,a procedure that takes time is inside
+hiv_care Module,Baseline Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,11,23,0,no,a procedure that takes time is inside
+hiv_care Module,Monitoring Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,2,4,0,no,a procedure that takes time is inside
+hiv_care Module,Treatment Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,2,4,0,no,a procedure that takes time is inside
+hiv_diagnosis Module,Diagnosis_Encounter_Early_Years,ambulatory,185347001,Encounter for problem (procedure),problem,2,3,0,no,a procedure that takes time is inside
+hiv_diagnosis Module,Diagnosis_Encounter_Later_Years,ambulatory,185347001,Encounter for problem (procedure),problem,2,3,0,no,a procedure that takes time is inside
+Hypertension Module,Hypertension_Followup_Encounter,ambulatory,390906007,Follow-up encounter (procedure),check,0,0,0,yes,
+Hypertension Module,Hypertension_Followup_Encounter_2,ambulatory,390906007,Follow-up encounter (procedure),check,0,0,0,yes,
+Hypertension Module,Hypertension_Followup_Encounter_3,ambulatory,390906007,Follow-up encounter (procedure),check,0,0,0,yes,
+Hypothyroidism Module,Hypothyroidism Encounter Workup,ambulatory,185347001,Encounter for problem (procedure),problem,2,0,0,yes,
+Hypothyroidism Module,Hypothyroidism followup encounter,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,yes,
+Injuries Module,Broken_Bone_Injury_Followup,ambulatory,185349003,Encounter for check up (procedure),check,0,0,0,yes,
+Injuries Module,Burn_Injury_Followup,ambulatory,185349003,Encounter for check up (procedure),check,0,0,0,yes,
+Injuries Module,Concussion_Injury_Followup,ambulatory,185349003,Encounter for check up (procedure),check,0,0,0,yes,
+Injuries Module,Encounter_For_Shoulder_Injury,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,yes,
+Injuries Module,Gunshot_Injury_Followup,ambulatory,185349003,Encounter for check up (procedure),check,0,0,0,yes,
+Injuries Module,Shoulder_Injury_Followup,ambulatory,185349003,Encounter for check up (procedure),check,0,0,0,yes,
+Injuries Module,Spinal_Injury_Followup,ambulatory,185349003,Encounter for check up (procedure),check,0,0,0,yes,
+Injuries Module,Spinal_Injury_Treatment_Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,yes,
+broken jaw Module,Followup,ambulatory,185349003,Encounter for check up (procedure),check,0,2,0,no,a procedure that takes time is inside
+Kidney Transplant Module,Consultation,ambulatory,185347001,Encounter for problem (procedure),problem,2,1,0,no,a procedure that takes time is inside
+Lung Cancer Module,Diagnosis Encounter II,outpatient,185347001,Encounter for problem (procedure),problem,0,1,0,no,a procedure that takes time is inside
+Lung Cancer Module,Diagnosis Encounter III,outpatient,185347001,Encounter for problem (procedure),problem,0,0,0,no,hospital only: cancer care
+Lung Cancer Module,Diagnosis Encounter IV,outpatient,185347001,Encounter for problem (procedure),problem,0,1,0,no,a procedure that takes time is inside
+Lupus Module,Lupus_Diagnosis,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,no,hospital only: specialist clinic
+Lupus Module,Lupus_Flareup,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,no,hospital only: specialist clinic
+Osteoarthritis Module,OA_Diagnosis,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,yes,
+Prescribing Opioids for Chronic Pain and Treatment of OUD Module,Encounter_OUD,ambulatory,185347001,Encounter for problem (procedure),problem,1,4,0,no,a procedure that takes time is inside
+Prescribing Opioids for Chronic Pain and Treatment of OUD Module,Encounter_OUD_Treatment_Cont,ambulatory,185347001,Encounter for problem (procedure),problem,0,2,0,no,a procedure that takes time is inside
+Prescribing Opioids for Chronic Pain and Treatment of OUD Module,Follow_Up_Encounter_for_Chronic_Pain,ambulatory,390906007,Follow-up encounter (procedure),check,1,0,0,no,hospital only: specialist clinic
+Prescribing Opioids for Chronic Pain and Treatment of OUD Module,Initial_Prescribing_Encounter_for_Chronic_Pain,outpatient,185347001,Encounter for problem (procedure),problem,1,0,0,no,hospital only: specialist clinic
+Rheumatoid Arthritis Module,RA_Diagnosis,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,no,hospital only: specialist clinic
+Self Harm Module,Attempted_Suicide_Followup,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,no,"hospital only: acute care, not certain enough to move"
+Self Harm Module,Autopsy_Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,no,"hospital only: acute care, not certain enough to move"
+Sinusitis Module,Chronic_Sinusitis_Followup,ambulatory,185345009,Encounter for symptom (procedure),symptom,0,0,0,yes,
+Sinusitis Module,Doctor_Visit,ambulatory,185345009,Encounter for symptom (procedure),symptom,0,0,0,yes,
+Sleep Apnea Module,Initial Encounter,ambulatory,185345009,Encounter for symptom (procedure),symptom,0,2,0,no,a procedure that takes time is inside
+Sleep Apnea Module,Sleep Specialist Encounter,ambulatory,185345009,Encounter for symptom (procedure),symptom,0,2,0,no,a procedure that takes time is inside
+Sore Throat Module,Doctor_Visit,ambulatory,185345009,Encounter for symptom (procedure),symptom,0,0,0,yes,
+Total Joint Replacement Module,Pre_Procedure_Encounter,ambulatory,185349003,Encounter for check up (procedure),check,0,0,0,no,hospital only: planned surgical care
+UTI_Ambulatory Module,UTI Diagnosis,ambulatory,185345009,Encounter for symptom (procedure),symptom,4,12,0,no,a procedure that takes time is inside
+UTI_Telemed_Path Module,Ambulatory Encounter,ambulatory,390906007,Follow-up encounter (procedure),check,4,8,0,no,a procedure that takes time is inside
+UTI_Telemed_Path Module,Lab Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,4,4,0,no,a procedure that takes time is inside
+Veteran Hyperlipidemia Module,annual_hyperlipidemia_assessment,ambulatory,390906007,Follow-up encounter (procedure),check,2,0,0,no,a regular check with a laboratory or imaging step
+Veteran Hyperlipidemia Module,followup_hyperlipidemia_encounter,ambulatory,390906007,Follow-up encounter (procedure),check,0,0,0,yes,
+Veteran Lung Cancer Module,Diagnosis Encounter II,outpatient,185347001,Encounter for problem (procedure),problem,0,1,0,no,a procedure that takes time is inside
+Veteran Lung Cancer Module,Diagnosis Encounter III,outpatient,185347001,Encounter for problem (procedure),problem,0,0,0,no,hospital only: cancer care
+Veteran Lung Cancer Module,Diagnosis Encounter IV,outpatient,185347001,Encounter for problem (procedure),problem,0,1,0,no,a procedure that takes time is inside
+Veteran MDD Module,MDD_Encounter,ambulatory,185345009,Encounter for symptom (procedure),symptom,0,0,0,yes,
+Veteran MDD Module,MDD_Re_evaluation Encounter,ambulatory,390906007,Follow-up encounter (procedure),check,0,0,0,yes,
+Veteran MDD Module,Therapy_Visit,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,yes,
+Veteran Prostate Cancer Module,Prostate_Cancer_Therapy,ambulatory,185347001,Encounter for problem (procedure),problem,3,1,0,no,a procedure that takes time is inside
+Veteran Prostate Cancer Module,biopsy_visit,ambulatory,185345009,Encounter for symptom (procedure),symptom,0,1,0,no,a procedure that takes time is inside
+Veteran PTSD Module,PTSD_Encounter,ambulatory,185345009,Encounter for symptom (procedure),symptom,0,3,0,no,a procedure that takes time is inside
+Veteran PTSD Module,Therapy_Visit,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,yes,
+Veteran PTSD Module,Therapy_Visit_Telehealth,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,yes,
+Veteran Self Harm Module,Attempted_Suicide_Followup,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,no,"hospital only: acute care, not certain enough to move"
+Veteran Self Harm Module,Autopsy_Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,no,"hospital only: acute care, not certain enough to move"
+vhd_aortic Module,Echo Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,1,1,0,no,a procedure that takes time is inside
+vhd_mitral Module,Encounter_MVR,ambulatory,185347001,Encounter for problem (procedure),problem,1,0,0,no,"hospital only: heart valve disease, specialist cardiology"
+vhd_mitral Module,Placeholder MVS Treatment,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,no,"hospital only: heart valve disease, specialist cardiology"
+vhd_pulmonic Module,Encounter_PVR,ambulatory,185347001,Encounter for problem (procedure),problem,1,0,0,no,"hospital only: heart valve disease, specialist cardiology"
+vhd_pulmonic Module,Encounter_PVS,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,no,"hospital only: heart valve disease, specialist cardiology"
+vhd_tricuspid Module,Encounter_TVR,ambulatory,185347001,Encounter for problem (procedure),problem,1,0,0,no,"hospital only: heart valve disease, specialist cardiology"
+vhd_tricuspid Module,Encounter_TVS,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,no,"hospital only: heart valve disease, specialist cardiology"
+MEND Weekly Sessions Module,MEND_Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,0,2,0,no,a procedure that takes time is inside

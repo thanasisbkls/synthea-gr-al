@@ -235,11 +235,21 @@ public abstract class State implements Cloneable, Serializable {
     if (starting) {
       this.entered = time;
     }
-    // what a cover exam leaves out is decided by the time of the state, not by the step: a module
-    // that was held up by a procedure goes on in a later step with the time of the exam, and a
+    // what a cover exam does is decided by the time of the state, not by the step: a module that
+    // was held up by a procedure goes on in a later step with the time of the exam, and a
     // submodule that is already running (started at an ordinary visit) is never cut short
-    boolean exit = Covers.inExam(person, time) && (isClinicalTest()
-        || starting && isSkippedSubmodule()) ? true : process(person, time);
+    boolean exit;
+    if (needsEquipment() && Covers.holdsTest(person, time,
+        module.submodule ? module.submoduleName : module.name, testCode())) {
+      // a cover has no laboratory or imaging: the module waits for the hospital
+      exit = false;
+    } else if (Covers.inExam(person, time)
+        && (isQuestionnaireReport() || starting && isSkippedSubmodule())) {
+      // the questionnaires of a cover exam are left out
+      exit = true;
+    } else {
+      exit = process(person, time);
+    }
 
     if (exit) {
       // Delayable states return a special value for exited,
@@ -258,21 +268,50 @@ public abstract class State implements Cloneable, Serializable {
     return exit;
   }
 
+  private static boolean isEquipmentCategory(String category) {
+    return "laboratory".equals(category) || "imaging".equals(category);
+  }
+
   /**
-   * Whether the state records a laboratory test, a report or an imaging study. Such states are
-   * left out of a cover exam, which has no laboratory and no imaging.
+   * Whether the state records a laboratory test, a report of laboratory results or an imaging
+   * study. A cover has no laboratory and no imaging, so a module that reaches such a state in a
+   * cover exam waits for the hospital.
    */
-  private boolean isClinicalTest() {
-    if (this instanceof DiagnosticReport || this instanceof ImagingStudy) {
+  private boolean needsEquipment() {
+    if (this instanceof ImagingStudy) {
       return true;
     }
-    String category = null;
-    if (this instanceof Observation) {
-      category = ((Observation) this).category;
-    } else if (this instanceof MultiObservation) {
-      category = ((MultiObservation) this).category;
+    if (this instanceof DiagnosticReport) {
+      for (Observation observation : ((ObservationGroup) this).observations) {
+        if (isEquipmentCategory(observation.category)) {
+          return true;
+        }
+      }
+      return false;
     }
-    return "laboratory".equals(category) || "imaging".equals(category);
+    if (this instanceof Observation) {
+      return isEquipmentCategory(((Observation) this).category);
+    }
+    return this instanceof MultiObservation
+        && isEquipmentCategory(((MultiObservation) this).category);
+  }
+
+  /** Whether the state is a report of a questionnaire, which a cover exam leaves out. */
+  private boolean isQuestionnaireReport() {
+    return this instanceof DiagnosticReport && !needsEquipment();
+  }
+
+  /** The code of what a laboratory, report or imaging state tests, for a cover referral. */
+  private Code testCode() {
+    List<Code> list = null;
+    if (this instanceof Observation) {
+      list = ((Observation) this).codes;
+    } else if (this instanceof ObservationGroup) {
+      list = ((ObservationGroup) this).codes;
+    } else if (this instanceof ImagingStudy) {
+      return ((ImagingStudy) this).procedureCode;
+    }
+    return list == null || list.isEmpty() ? new Code("Synthea", name, name) : list.get(0);
   }
 
   /**
@@ -980,10 +1019,6 @@ public abstract class State implements Cloneable, Serializable {
     @Override
     public boolean process(Person person, long time) {
       if (wellness) {
-        if (!Covers.moduleMayRun(person, module.name)) {
-          // a cover exam has no tests: this module waits for the next real wellness visit
-          return false;
-        }
         if (person.hasCurrentEncounter()
             && person.getCurrentEncounterModule().equals(EncounterModule.NAME)) {
           HealthRecord.Encounter encounter = person.record.currentEncounter(time);
@@ -1057,8 +1092,11 @@ public abstract class State implements Cloneable, Serializable {
         if (this.module.specialty != null) {
           specialty = this.module.specialty;
         }
+        Covers.plan(person, time, module.submodule ? module.submoduleName : module.name,
+            this.name, type);
         HealthRecord.Encounter encounter = EncounterModule.createEncounter(person, time, type,
             specialty, null, module.name);
+        Covers.started(person, encounter);
         entry = encounter;
         if (codes != null) {
           encounter.mergeCodeList(codes);

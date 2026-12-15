@@ -1,0 +1,23 @@
+MODULE,REASON
+AVRr referral Module,planned surgical care
+Total Joint Replacement Module,planned surgical care
+broken jaw Module,surgical care and its follow-up
+Kidney Transplant Module,transplant care
+vhd_aortic Module,"heart valve disease, specialist cardiology"
+vhd_mitral Module,"heart valve disease, specialist cardiology"
+vhd_pulmonic Module,"heart valve disease, specialist cardiology"
+vhd_tricuspid Module,"heart valve disease, specialist cardiology"
+Dialysis Module,hospital-based care
+Congestive Heart Failure Module,hospital-based care
+Colorectal Cancer Module,"cancer care, and its first symptom visit is not certain enough to move"
+Lung Cancer Module,cancer care
+Veteran Lung Cancer Module,cancer care
+hormonetherapy_breast Module,cancer care
+hiv_care Module,specialist clinic
+hiv_diagnosis Module,specialist clinic
+Lupus Module,specialist clinic
+Rheumatoid Arthritis Module,specialist clinic
+Prescribing Opioids for Chronic Pain and Treatment of OUD Module,specialist clinic
+AIS_From_School_Screening_to_SOSORT_Recommendations Module,school screening programme
+Self Harm Module,"acute care, not certain enough to move"
+Veteran Self Harm Module,"acute care, not certain enough to move"

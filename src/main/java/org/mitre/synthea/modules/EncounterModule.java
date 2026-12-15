@@ -142,8 +142,16 @@ public final class EncounterModule extends Module {
       encounter = createEncounter(person, time, EncounterType.WELLNESS,
           ClinicianSpecialty.GENERAL_PRACTICE, code, name);
       encounter.name = "Encounter Module Scheduled Wellness";
+      Covers.referralSeen(person);
       person.attributes.put(ACTIVE_WELLNESS_ENCOUNTER, true);
       startedEncounter = true;
+    } else if (Covers.referralDue(person, time)) {
+      // the person was referred to the hospital from a cover: a visit for that, held under its
+      // own name so that the routine modules do not take it for a wellness visit
+      encounter = createEncounter(person, time, EncounterType.OUTPATIENT,
+          ClinicianSpecialty.GENERAL_PRACTICE, Covers.CONSULTATION, Covers.REFERRAL_VISIT);
+      encounter.name = Covers.REFERRAL_VISIT;
+      Covers.referralSeen(person);
     } else if (person.symptomTotal() > emergencyThreshold) {
       if (!person.attributes.containsKey(LAST_VISIT_SYMPTOM_TOTAL)) {
         person.attributes.put(LAST_VISIT_SYMPTOM_TOTAL, 0);
@@ -222,16 +230,25 @@ public final class EncounterModule extends Module {
     }
     // assign a provider organization
     Provider prov = null;
-    if (specialty.equalsIgnoreCase(ClinicianSpecialty.CARDIOLOGY)) {
+    Covers.Cover cover = Covers.planned(person);
+    if (cover != null) {
+      // a visit that a module planned takes place at a cover
+      prov = cover.facility;
+    } else if (specialty.equalsIgnoreCase(ClinicianSpecialty.CARDIOLOGY)) {
       // Get the first provider in the list that was loaded
       prov = Provider.getProviderList().get(0);
     } else {
       prov = person.getProvider(type, time);
+      if (Covers.REFERRAL_VISIT.equals(module) && Covers.referralProvider(person) != null) {
+        // the person was referred to the hospital from a cover
+        prov = Covers.referralProvider(person);
+      }
     }
     prov.incrementEncounters(type, year);
     encounter.provider = prov;
     // assign a clinician
-    encounter.clinician = prov.chooseClinicianList(specialty, person);
+    encounter.clinician = cover != null ? Covers.plannedDoctor(person)
+        : prov.chooseClinicianList(specialty, person);
     return encounter;
   }
 
@@ -319,6 +336,10 @@ public final class EncounterModule extends Module {
         person.attributes.remove(ACTIVE_URGENT_CARE_ENCOUNTER);
       }
       person.releaseCurrentEncounter(time, name);
+    } else if (person.hasCurrentEncounter()
+        && Covers.REFERRAL_VISIT.equals(person.getCurrentEncounterModule())) {
+      person.record.encounterEnd(time, EncounterType.OUTPATIENT);
+      person.releaseCurrentEncounter(time, Covers.REFERRAL_VISIT);
     }
   }
 

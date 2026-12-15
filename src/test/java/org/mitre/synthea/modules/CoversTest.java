@@ -64,8 +64,7 @@ public class CoversTest {
     Config.set("generate.only_alive_patients", onlyAlive == null ? "false" : onlyAlive);
     Config.set(Covers.SCHEDULE_FILE, "");
     Config.set(Covers.SITES_FILE, "");
-    Config.set("generate.covers.attendance", "0.06");
-    Config.set("generate.covers.modules", "");
+    Config.set(Covers.VISITS_FILE, "");
     Config.set("generate.covers.skip_submodules", "");
     Config.set("generate.covers.country", "");
     Covers.reset();
@@ -109,9 +108,21 @@ public class CoversTest {
     Config.set(Covers.SITES_FILE, sites.getPath());
     Config.set(Covers.SCHEDULE_FILE, file.getPath());
     Config.set("generate.covers.timezone", "UTC");
-    Config.set("generate.covers.attendance", "0.5");
-    Config.set("generate.covers.max_expected_attendees", "1000000");
+    Config.set(Covers.VISITS_FILE, "config/gr/covers/visits.csv");
     Covers.reset();
+  }
+
+  /** The visit steps that the table says can take place at a cover, as module|step. */
+  private static Set<String> coverSteps() throws Exception {
+    String text = new String(Files.readAllBytes(
+        java.nio.file.Paths.get("config/gr/covers/visits.csv")), StandardCharsets.UTF_8);
+    Set<String> steps = new TreeSet<>();
+    for (java.util.Map<String, String> row : org.mitre.synthea.helpers.SimpleCSV.parse(text)) {
+      if ("yes".equals(row.get("VERDICT"))) {
+        steps.add(row.get("MODULE") + "|" + row.get("STATE"));
+      }
+    }
+    return steps;
   }
 
   private static List<String> fingerprint(Person person, long before) {
@@ -177,14 +188,18 @@ public class CoversTest {
           last = e.start;
           covered++;
           assertNotNull(Covers.byId(e.coverId));
-          assertEquals("wellness", e.type);
+          assertTrue(e.type, e.type.equals("ambulatory") || e.type.equals("outpatient"));
+          assertTrue(e.codes.get(0).display, e.codes.get(0).display.contains("Encounter for")
+              || e.codes.get(0).display.contains("Follow-up"));
           for (String code : new String[] {"8480-6", "8462-4", "8867-4", "9279-1", "8302-2",
               "29463-7", "39156-5", "59408-5"}) {
-            assertTrue("vital " + code, e.observations.stream()
-                .anyMatch(o -> o.codes.get(0).code.equals(code)));
+            assertTrue("vital " + code, e.observations.stream().anyMatch(o ->
+                o.codes.get(0).code.equals(code) || o.observations.stream()
+                    .anyMatch(part -> part.codes.get(0).code.equals(code))));
           }
           for (Observation o : e.observations) {
-            assertEquals(e.start, o.start);
+            assertTrue("inside the exam " + (o.start - e.start) + " " + e.name,
+                o.start >= e.start && o.start <= e.stop);
           }
           assertEquals(Covers.byId(e.coverId).facility, e.provider);
           assertTrue(Covers.byId(e.coverId).team.contains(e.clinician));
@@ -206,8 +221,6 @@ public class CoversTest {
   public void coverHasNoLaboratoryReportOrImaging() throws Exception {
     Generator g = generator();
     writeCovers(Provider.getProviderList().get(0), 600);
-    Config.set("generate.covers.modules", "Wellness Encounters Module,Hypertension Module,"
-        + "Asthma Module,Bronchitis Module,Ear Infections Module");
     Covers.reset();
     int checkups = 0;
     int withModules = 0;
@@ -237,8 +250,6 @@ public class CoversTest {
   public void screeningsAreLeftOutOfACoverAndNothingStraysToOlderVisits() throws Exception {
     Generator g = generator();
     writeCovers(Provider.getProviderList().get(0), 600);
-    Config.set("generate.covers.modules", "Wellness Encounters Module,Hypertension Module,"
-        + "Asthma Module,Bronchitis Module,Ear Infections Module");
     Config.set("generate.covers.skip_submodules",
         "encounter/fall_risk_screening,encounter/depression_screening");
     Covers.reset();
@@ -275,66 +286,70 @@ public class CoversTest {
   }
 
   @Test
-  public void doctorSeesOnePatientAtATimeAndAFullCoverTurnsPeopleAway() throws Exception {
+  public void doctorSeesOnePatientAtATimeAndOnlyTheVisitsOfTheTableMove() throws Exception {
     Generator g = generator();
-    // one cover of 2.5 hours with one doctor: 10 quarter-hours, and everybody wants to come
-    writeCovers(Provider.getProviderList().get(0), 2);
-    Config.set("generate.covers.attendance", "1.0");
-    Covers.reset();
-    Covers.Cover cover = Covers.all().get(0);
+    writeCovers(Provider.getProviderList().get(0), 600);
+    Set<String> steps = coverSteps();
     Set<String> booked = new TreeSet<>();
     int exams = 0;
+    int plain = 0;
     for (int i = 0; i < PEOPLE; i++) {
       Person person = g.generatePerson(i, 4000L + i);
       for (Encounter e : person.record.encounters) {
         if (e.coverId == null) {
+          plain++;
           continue;
         }
         exams++;
-        assertTrue("inside the cover", e.start >= cover.start && e.stop <= cover.stop);
+        Covers.Cover cover = Covers.byId(e.coverId);
+        assertTrue("inside the cover " + e.name,
+            e.start >= cover.start && e.stop <= cover.stop);
         assertTrue("a doctor sees one patient at a time",
             booked.add(e.clinician.getResourceID() + "|" + e.start));
+        assertTrue("a visit of the table " + e.name, steps.stream()
+            .anyMatch(step -> step.endsWith("|" + e.name)));
       }
     }
-    assertEquals("the cover is full and the others are turned away", 10, exams);
+    assertTrue("visits moved to covers", exams > 0);
+    assertTrue("other visits stay where they were", plain > exams);
   }
 
   @Test
-  public void personInHospitalDoesNotAttendACover() throws Exception {
+  public void personInHospitalDoesNotGoToACover() throws Exception {
     Generator g = generator();
-    writeCovers(Provider.getProviderList().get(0), 2);
-    Config.set("generate.covers.attendance", "1.0");
-    Covers.reset();
+    writeCovers(Provider.getProviderList().get(0), 3);
     Covers.Cover cover = Covers.all().get(0);
-    long from = cover.start - TimeUnit.HOURS.toMillis(2);
-    long to = cover.stop + TimeUnit.HOURS.toMillis(2);
-    // people without covers (the schedule is read again below), one in hospital and one not
+    String[] step = coverSteps().iterator().next().split("\\|");
+    long from = cover.start - TimeUnit.DAYS.toMillis(1);
+    long to = cover.stop + TimeUnit.HOURS.toMillis(1);
     Config.set(Covers.SCHEDULE_FILE, "");
     Covers.reset();
     List<Person> people = new ArrayList<>();
     for (int i = 0; people.size() < 2 && i < PEOPLE; i++) {
       Person person = g.generatePerson(i, 5000L + i);
-      if (person.alive(cover.start) && person.ageInYears(cover.start) >= 5) {
+      if (person.alive(cover.stop)) {
         people.add(person);
       }
     }
     assertEquals(2, people.size());
     Encounter stay = people.get(0).record.encounterStart(cover.start - TimeUnit.HOURS.toMillis(1),
-        org.mitre.synthea.world.concepts.HealthRecord.EncounterType.INPATIENT);
+        HealthRecord.EncounterType.INPATIENT);
     stay.stop = cover.stop + TimeUnit.HOURS.toMillis(1);
     stay.ended = true;
-    writeCovers(Provider.getProviderList().get(0), 2);
-    Config.set("generate.covers.attendance", "1.0");
-    Covers.reset();
+    writeCovers(Provider.getProviderList().get(0), 3);
     for (Person person : people) {
       person.attributes.put(Person.CITY, town);
       Covers.begin(person, from, to);
-      Covers.end(person);
     }
-    assertEquals("the person in hospital stays away", 0, people.get(0).record.encounters.stream()
-        .filter(e -> e.coverId != null).count());
-    assertEquals("the other person attends", 1, people.get(1).record.encounters.stream()
-        .filter(e -> e.coverId != null).count());
+    assertFalse("the person in hospital stays", Covers.plan(people.get(0), from, step[0], step[1],
+        HealthRecord.EncounterType.AMBULATORY));
+    assertFalse("a step that is not in the table stays", Covers.plan(people.get(1), from,
+        step[0], "No such step", HealthRecord.EncounterType.AMBULATORY));
+    assertFalse("a virtual visit stays", Covers.plan(people.get(1), from, step[0], step[1],
+        HealthRecord.EncounterType.VIRTUAL));
+    assertTrue("the other person goes", Covers.plan(people.get(1), from, step[0], step[1],
+        HealthRecord.EncounterType.AMBULATORY));
+    assertNotNull(Covers.planned(people.get(1)));
   }
 
   @Test
@@ -385,34 +400,9 @@ public class CoversTest {
   }
 
   @Test
-  public void villageRateIsCapped() throws Exception {
-    generator();
-    writeCovers(Provider.getProviderList().get(0), 3);
-    Config.set("generate.covers.attendance", "0.06");
-    Config.set("generate.covers.max_expected_attendees", "8");
-    // a village of 1,000 people would see 0.06 * 1000 * 1.375 = 82 people without the cap
-    File sites = tempFolder.newFile();
-    Files.write(sites.toPath(), ("VILLAGE,AREA,MUNICIPALITY,EXAMLOCATION,LAT,LON,POPULATION,"
-        + "FACILITY\n" + town + ",A,M,E,42.5,-71.2,1000,"
-        + Provider.getProviderList().get(0).id + "\n").getBytes(StandardCharsets.UTF_8));
-    Config.set(Covers.SITES_FILE, sites.getPath());
-    Covers.reset();
-    double scale = scaleOf(Covers.all().get(0));
-    assertEquals(8.0 / (0.06 * 1000 * 1.375), scale, 1e-9);
-  }
-
-  private static double scaleOf(Covers.Cover cover) throws Exception {
-    java.lang.reflect.Field field = Covers.Cover.class.getDeclaredField("scale");
-    field.setAccessible(true);
-    return field.getDouble(cover);
-  }
-
-  @Test
-  public void coverAddsNoClinicalRulesOfItsOwn() throws Exception {
+  public void coverAddsNoClinicalRulesExceptTheEquipmentRule() throws Exception {
     Generator g = generator();
     writeCovers(Provider.getProviderList().get(0), 600);
-    Config.set("generate.covers.modules", "Wellness Encounters Module,Hypertension Module,"
-        + "Asthma Module,Bronchitis Module,Ear Infections Module");
     Covers.reset();
     int exams = 0;
     for (int i = 0; i < PEOPLE; i++) {
@@ -432,17 +422,120 @@ public class CoversTest {
         }
         boolean referral = false;
         for (HealthRecord.Procedure p : e.procedures) {
-          assertTrue("no referral of the project", !"3457005".equals(p.codes.get(0).code));
+          if (Covers.REFERRAL.code.equals(p.codes.get(0).code)) {
+            assertFalse("a referral names the test", p.reasons.isEmpty());
+          }
           referral |= p.codes.get(0).display.toLowerCase().contains("referral");
         }
         assertEquals(referral, Covers.referred(e));
         assertEquals(referral, !Covers.referralText(e).isEmpty());
-        assertFalse(Covers.referralText(e), Covers.referralText(e).contains(","));
         assertTrue(Covers.note(e), referral
             ? Covers.note(e).contains("Referred for further evaluation (")
             : Covers.note(e).endsWith("No referral."));
       }
     }
     assertTrue("covers", exams > 0);
+  }
+
+  /**
+   * A table in which every visit without a timed procedure may move, the hospital-only list
+   * ignored, so that the visits that reach a test (rare in the real table) are covered too.
+   */
+  private void writeOpenVisits() throws Exception {
+    String text = new String(Files.readAllBytes(
+        java.nio.file.Paths.get("config/gr/covers/visits.csv")), StandardCharsets.UTF_8);
+    StringBuilder out = new StringBuilder("MODULE,STATE,VERDICT\n");
+    for (java.util.Map<String, String> row : org.mitre.synthea.helpers.SimpleCSV.parse(text)) {
+      boolean open = "0".equals(row.get("TIMED"))
+          && !("check".equals(row.get("KIND")) && !"0".equals(row.get("TESTS")));
+      out.append(row.get("MODULE")).append(',').append(row.get("STATE")).append(',')
+          .append(open ? "yes" : "no").append('\n');
+    }
+    File file = tempFolder.newFile();
+    Files.write(file.toPath(), out.toString().getBytes(StandardCharsets.UTF_8));
+    Config.set(Covers.VISITS_FILE, file.getPath());
+    Covers.reset();
+  }
+
+  @Test
+  public void moduleWaitsForTheHospitalAndGoesOnThere() throws Exception {
+    Generator g = generator();
+    writeCovers(Provider.getProviderList().get(0), 600);
+    writeOpenVisits();
+    int referred = 0;
+    int visits = 0;
+    int resumed = 0;
+    int onTime = 0;
+    for (int i = 0; i < 6 * PEOPLE; i++) {
+      Person person = g.generatePerson(i, 1000L + i);
+      List<Encounter> list = person.record.encounters;
+      for (int k = 0; k < list.size(); k++) {
+        Encounter exam = list.get(k);
+        if (exam.coverId == null) {
+          continue;
+        }
+        HealthRecord.Procedure referral = null;
+        for (HealthRecord.Procedure p : exam.procedures) {
+          if (Covers.REFERRAL.code.equals(p.codes.get(0).code)) {
+            referral = p;
+          }
+        }
+        if (referral == null) {
+          continue;
+        }
+        referred++;
+        Encounter visit = null;
+        for (int j = k + 1; j < list.size() && visit == null; j++) {
+          Encounter other = list.get(j);
+          if (other.coverId == null && other.start > exam.start
+              && (Covers.REFERRAL_VISIT.equals(other.name) || other.type.equals("wellness"))) {
+            visit = other;
+          }
+        }
+        if (visit == null || !Covers.REFERRAL_VISIT.equals(visit.name)) {
+          // a routine wellness visit that came first has seen the referral
+          continue;
+        }
+        boolean again = false;
+        for (Encounter other : list) {
+          again |= other != exam && other.coverId != null && Covers.referred(other)
+              && other.start > exam.start && other.start < visit.start;
+        }
+        for (Encounter other : list) {
+          // a hospital stay in between holds the person, and the visit waits for the end of it
+          again |= other.type.equals("inpatient") && other.start > exam.start
+              && other.start < visit.start;
+        }
+        if (again) {
+          // a second referral or a hospital stay before the visit moves its date
+          continue;
+        }
+        visits++;
+        long days = TimeUnit.MILLISECONDS.toDays(visit.start - exam.start);
+        // a hospital stay or a busy day can hold the visit back, so it is counted, not required
+        assertTrue("the visit comes after a day: " + days, days >= 1);
+        if (days <= 14) {
+          onTime++;
+        }
+        assertEquals(Covers.byId(exam.coverId).facility, visit.provider);
+        assertEquals("outpatient", visit.type);
+        assertEquals(Covers.CONSULTATION.code, visit.codes.get(0).code);
+        assertTrue("not a wellness visit", visit.immunizations.isEmpty());
+        for (HealthRecord.Code reason : referral.reasons) {
+          boolean done = visit.observations.stream()
+              .anyMatch(o -> o.codes.get(0).code.equals(reason.code))
+              || visit.reports.stream().anyMatch(r -> r.codes.get(0).code.equals(reason.code))
+              || visit.imagingStudies.size() > 0;
+          if (done) {
+            resumed++;
+          }
+        }
+      }
+    }
+    assertTrue("people were referred", referred > 0);
+    assertTrue("they had the referral visit", visits > 0);
+    assertTrue("most visits come within 14 days: " + onTime + " of " + visits,
+        onTime * 4 >= visits * 3);
+    assertTrue("a waiting module went on at the hospital", resumed > 0);
   }
 }
