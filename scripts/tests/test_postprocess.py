@@ -206,7 +206,8 @@ class PostprocessTest(Fixture):
         self.run_steps(pp.STEPS)
         header, rows = self.out("patients.csv")
         self.assertEqual(["Id", "BIRTHDATE", "NATIONAL_ID", "PREFIX", "FIRST", "LAST", "GENDER",
-                          "COUNTY", "INCOME", "PHONE", "BLOOD_TYPE", "EMAIL"], header)
+                          "COUNTY", "INCOME", "PHONE", "BLOOD_TYPE", "EMAIL", "FULL_NAME",
+                          "COUNTRY"], header)
         self.assertEqual("", rows[0][3])
 
     def test_sdoh_is_not_a_default_step_but_can_be_selected(self):
@@ -400,6 +401,15 @@ class IdentifierStepsTest(Fixture):
         self.assertIn(rows[0][-1], pp.BLOOD_TYPES)
         # the other columns are untouched
         self.assertEqual(FILES["patients.csv"][1][0], rows[0][:-2])
+
+    def test_full_name_and_country_columns(self):
+        header, rows = self.patients(["full_name", "country"], "al")
+        self.assertEqual(FILES["patients.csv"][0] + ["FULL_NAME", "COUNTRY"], header)
+        first, last = header.index("FIRST"), header.index("LAST")
+        for row in rows:
+            self.assertEqual((row[first] + " " + row[last]).strip(), row[-2])
+            self.assertEqual("Albania", row[-1])
+        self.assertEqual({"Greece"}, {r[-1] for r in self.patients(["country"], "gr")[1]})
 
     def test_a_rerun_gives_the_same_values(self):
         first = self.patients(["national_id", "phone", "blood_type"])

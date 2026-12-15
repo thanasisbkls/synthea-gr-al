@@ -15,6 +15,8 @@ Each piece is a named step; run all of them or pick some with --steps:
   phone    add a PHONE column to patients.csv: a mobile number in the format of the country
   blood_type  add a BLOOD_TYPE column to patients.csv, drawn from the frequencies of the country
   email    add an EMAIL column to patients.csv and providers.csv (and an Email line to the text files)
+  full_name  add a FULL_NAME column to patients.csv: the first, middle and last name in one text
+  country  add a COUNTRY column to patients.csv: Greece or Albania, from --country
   provider_fields  add PHONE, BIRTHDATE and LICENSE columns to providers.csv
   form     add a FORM column to medications.csv: the RxNorm dose form (config/common/rxnorm_forms.csv)
   batch    add a BATCH column to immunizations.csv: a vaccine lot number
@@ -44,8 +46,9 @@ import uuid
 
 csv.field_size_limit(10 ** 9)
 
-STEPS = ["costs", "race", "prefix", "national_id", "phone", "blood_type", "email", "provider_fields",
-         "form", "batch"]
+STEPS = ["costs", "race", "prefix", "national_id", "phone", "blood_type", "email", "full_name",
+         "country", "provider_fields", "form", "batch"]
+COUNTRY_NAMES = {"gr": "Greece", "al": "Albania"}
 OPTIONAL_STEPS = ["sdoh"]
 FORMS_FILE = os.path.join("config", "common", "rxnorm_forms.csv")
 
@@ -453,6 +456,11 @@ def plan_for(filename, steps, sdoh_codes, country, context):
             computed.append((None, "BLOOD_TYPE", lambda row: blood_type(country, row["Id"])))
         if "email" in steps:
             computed.append((None, "EMAIL", lambda row: context["emails"][row["Id"]]))
+        if "full_name" in steps:
+            computed.append((None, "FULL_NAME", lambda row: " ".join(
+                row[k] for k in ("FIRST", "MIDDLE", "LAST") if row.get(k))))
+        if "country" in steps:
+            computed.append((None, "COUNTRY", lambda row: COUNTRY_NAMES[country]))
     if filename == "providers.csv":
         if "provider_fields" in steps:
             phone, birthdate, license_number = provider_functions(country, context["reference"])

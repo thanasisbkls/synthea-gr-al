@@ -910,3 +910,12 @@ Found by reading both outputs (Greece 3,310 exams, Albania 2,060). Status is upd
 - **Problem:** with the limit at 50 the village still had 523 referrals, because 522 of 556 wellness visits at covers ended in one.
 - **Change:** `generate.covers.wellness_min_age` is 65 (was 50). Only the elderly, who find the trip hardest, have their check-up at a cover.
 - **Check:** one-village run (GR, 460 people, whole histories): 644 cover visits (355 wellness, 289 module visits), 339 referred (53%), 393 hospital referral visits, 6.3 patients per cover (14 at most), against 823 and 523. The run was deleted. `CoversTest` asserts the new age. Full suite rerun below.
+
+## 4,000-person deliverables regenerated for covers (user request, 2026-12-15)
+- **What:** `scripts/run_country.sh gr|al -s 2026 -cs 5 -r 20261120 -p 4000`, then `python3 scripts/postprocess.py --country gr|al`, after the D2 work (module visits and wellness visits of residents aged 65 and over at weekly covers).
+- **Result:** Greece 1,769 cover visits, 922 referred, 1.1 patients per cover. Albania 1,906 cover visits, 1,030 referred, 1.2 patients per cover. 4,000 patients each, 1,566 covers each in `covers.csv`. Output in `output/gr` and `output/al` (5.8 and 6.1 GB).
+
+## Post-processing: FULL_NAME and COUNTRY columns (user request, 2026-12-15)
+- **Problem:** the application schema has one `fullName` and a `country` for each user, and `patients.csv` had neither.
+- **Change:** two new steps in `scripts/postprocess.py`, `full_name` (first, middle and last name joined) and `country` (`Greece` or `Albania` from `--country`), both appended to `patients.csv`. Representation only, the simulation is unchanged.
+- **Check:** `test_postprocess.py` (43 tests pass, with a new test for both columns). Post-processing rerun on both 4,000-patient outputs: every patient has a `FULL_NAME`, and `COUNTRY` is `Greece` for all of `output/gr` and `Albania` for all of `output/al`.
