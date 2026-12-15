@@ -28,6 +28,9 @@ class CoversVisitsTest(unittest.TestCase):
             rows = read("config", cc, "covers", "visits.csv")
             self.assertTrue(any(r["VERDICT"] == "yes" for r in rows))
             for r in rows:
+                if r["KIND"] == "wellness":
+                    self.assertEqual("Encounter Module", r["MODULE"])
+                    continue
                 self.assertIn(r["CLASS"], covers_visits.CLASSES)
                 self.assertIn(r["CODE"], covers_visits.KINDS)
                 if r["VERDICT"] == "yes":

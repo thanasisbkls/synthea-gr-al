@@ -776,8 +776,8 @@ public class Generator {
       // Process Health Insurance.
       healthInsuranceModule.process(person, time);
       // Process encounters.
-      encounterModule.process(person, time);
       Covers.begin(person, time, Math.min(time + timestep, stop));
+      encounterModule.process(person, time);
 
       Iterator<Module> iter = person.currentModules.iterator();
       while (iter.hasNext()) {

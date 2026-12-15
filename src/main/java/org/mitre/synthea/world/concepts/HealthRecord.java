@@ -1166,8 +1166,7 @@ public class HealthRecord implements Serializable {
   public Encounter lastWellnessEncounter() {
     for (int i = encounters.size() - 1; i >= 0; i--) {
       Encounter encounter = encounters.get(i);
-      if (encounter.type.equals(EncounterType.WELLNESS.toString())
-          && encounter.coverId == null) {
+      if (encounter.type.equals(EncounterType.WELLNESS.toString())) {
         return encounter;
       }
     }

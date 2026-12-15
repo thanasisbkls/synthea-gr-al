@@ -59,7 +59,8 @@ import org.mitre.synthea.world.concepts.VitalSign;
  * columns VILLAGE, AREA, MUNICIPALITY, EXAMLOCATION, LAT, LON, POPULATION, FACILITY (the id of a
  * provider). The schedule file has DATE, START, END (local time), VILLAGE, ROUTE and TEAM (the
  * doctors of the team, written HOSPITAL#n for doctor n of a hospital). Further properties:
- * {@code generate.covers.timezone}, {@code visits_file} and {@code skip_submodules}.
+ * {@code generate.covers.timezone}, {@code visits_file}, {@code wellness_min_age} and
+ * {@code skip_submodules}.
  */
 public final class Covers {
   /** Property: the sites file. */
@@ -92,6 +93,12 @@ public final class Covers {
   private static final String REFERRED_FROM = "cover_referred_from";
   /** Attribute: the id of the cover that referred the person to the hospital. */
   private static final String REFERRED_BY = "cover_referred_by";
+  /** Attribute: the start of the step that is going on, in milliseconds. */
+  private static final String WINDOW_FROM = "cover_window_from";
+  /** Attribute: the starts of the steps in which the person had a wellness visit at a cover. */
+  private static final String EXAM_STEPS = "cover_exam_steps";
+  /** How long after the start of its step the states of a cover wellness visit have their time. */
+  private static final long EXAM_FLOW_MILLIS = TimeUnit.DAYS.toMillis(1);
   /** Attribute: the end of the step that is going on, in milliseconds. */
   private static final String WINDOW_TO = "cover_window_to";
   /** The most known conditions that the description of a visit names. */
@@ -171,6 +178,8 @@ public final class Covers {
     final Map<String, TreeMap<Long, Cover>> byVillage = new HashMap<>();
     final Map<String, Cover> byId = new HashMap<>();
     final List<Cover> all = new ArrayList<>();
+    /** The youngest age at which the routine wellness visit takes place at a cover. */
+    final int wellnessMinAge = Config.getAsInteger("generate.covers.wellness_min_age", 65);
     /** The visit steps that can take place at a cover: module name, then step names. */
     final Map<String, Set<String>> visits = new HashMap<>();
     /** The submodules (by name) that are left out of a cover exam. */
@@ -309,13 +318,25 @@ public final class Covers {
    * @param time the time of a state
    * @return true while a visit that takes place at a cover is open
    */
+  @SuppressWarnings("unchecked")
   public static boolean inExam(Person person, long time) {
-    if (!active(person) || !person.hasCurrentEncounter()) {
-      return false;
+    if (active(person) && person.hasCurrentEncounter()) {
+      List<Encounter> encounters = person.record.encounters;
+      Encounter last = encounters.isEmpty() ? null : encounters.get(encounters.size() - 1);
+      if (last != null && last.coverId != null && !last.ended) {
+        return true;
+      }
     }
-    List<Encounter> encounters = person.record.encounters;
-    Encounter last = encounters.isEmpty() ? null : encounters.get(encounters.size() - 1);
-    return last != null && last.coverId != null && !last.ended;
+    // a wellness visit has modules that go on in a later step, with the time of the visit
+    Object steps = person.attributes.get(EXAM_STEPS);
+    if (steps != null) {
+      for (Long from : (List<Long>) steps) {
+        if (time >= from && time < from + EXAM_FLOW_MILLIS) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   /**
@@ -340,10 +361,14 @@ public final class Covers {
       }
       waiting.add(module);
       refer(person, test);
-      // the visit at the cover ends here, the person is free to go to the hospital
-      Encounter exam = person.record.encounters.get(person.record.encounters.size() - 1);
-      person.record.encounterEnd(time, EncounterType.fromString(exam.type));
-      person.releaseCurrentEncounter(time, person.getCurrentEncounterModule());
+      if (person.hasCurrentEncounter() && active(person)
+          && !EncounterModule.NAME.equals(person.getCurrentEncounterModule())) {
+        // the visit of a module ends here, the person is free to go to the hospital. A wellness
+        // visit goes on, because the other modules of the check-up still have their part
+        Encounter exam = person.record.encounters.get(person.record.encounters.size() - 1);
+        person.record.encounterEnd(time, EncounterType.fromString(exam.type));
+        person.releaseCurrentEncounter(time, person.getCurrentEncounterModule());
+      }
       return true;
     }
     if (waiting == null || !waiting.contains(module)) {
@@ -457,6 +482,7 @@ public final class Covers {
    */
   public static void begin(Person person, long from, long to) {
     if (enabled()) {
+      person.attributes.put(WINDOW_FROM, from);
       person.attributes.put(WINDOW_TO, to);
     }
   }
@@ -486,6 +512,11 @@ public final class Covers {
     Set<String> steps = s.visits.get(module);
     Object city = person.attributes.get(Person.CITY);
     if (steps == null || !steps.contains(step) || city == null) {
+      return false;
+    }
+    if (EncounterModule.WELLNESS_VISIT.equals(step) && person.ageInYears(time) < s.wellnessMinAge) {
+      // younger residents keep their check-up at the unit, where the children follow the
+      // vaccination programme and the adults can travel
       return false;
     }
     NavigableMap<Long, Cover> covers = s.byVillage.get(city);
@@ -547,6 +578,7 @@ public final class Covers {
    * @param person the person
    * @param encounter the visit, created with the doctor and the unit of the cover
    */
+  @SuppressWarnings("unchecked")
   public static void started(Person person, Encounter encounter) {
     Object[] plan = (Object[]) person.attributes.remove(PLANNED);
     if (plan == null || encounter == null) {
@@ -555,6 +587,10 @@ public final class Covers {
     Cover cover = byId((String) plan[0]);
     int cell = (Integer) plan[1];
     encounter.coverId = cover.id;
+    if (EncounterType.WELLNESS.toString().equals(encounter.type)) {
+      ((List<Long>) person.attributes.computeIfAbsent(EXAM_STEPS, k -> new ArrayList<Long>()))
+          .add((Long) person.attributes.get(WINDOW_FROM));
+    }
     person.attributes.put(ACTIVE, cover.id);
     person.attributes.put(ACTIVE_START,
         cover.start + (long) (cell / cover.team.size()) * VISIT_MILLIS);

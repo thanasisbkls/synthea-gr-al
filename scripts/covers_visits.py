@@ -144,6 +144,12 @@ def build(cc, root=ROOT):
                 "TIMED": found["timed"], "DELAYS": found["delays"],
                 "VERDICT": "yes" if why == "yes" else "no",
                 "WHY": "" if why == "yes" else why})
+    # the routine wellness visit is scheduled by the Java encounter module, not by a module file.
+    # It is a yes: the check-up takes place at the cover and the tests it needs become referrals
+    rows.insert(0, {
+        "MODULE": "Encounter Module", "STATE": "Encounter Module Scheduled Wellness",
+        "CLASS": "wellness", "CODE": "", "DESCRIPTION": "Routine wellness visit",
+        "KIND": "wellness", "TESTS": 0, "TIMED": 0, "DELAYS": 0, "VERDICT": "yes", "WHY": ""})
     return rows
 
 

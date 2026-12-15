@@ -188,9 +188,8 @@ public class CoversTest {
           last = e.start;
           covered++;
           assertNotNull(Covers.byId(e.coverId));
-          assertTrue(e.type, e.type.equals("ambulatory") || e.type.equals("outpatient"));
-          assertTrue(e.codes.get(0).display, e.codes.get(0).display.contains("Encounter for")
-              || e.codes.get(0).display.contains("Follow-up"));
+          assertTrue(e.type, e.type.equals("ambulatory") || e.type.equals("outpatient")
+              || e.type.equals("wellness"));
           for (String code : new String[] {"8480-6", "8462-4", "8867-4", "9279-1", "8302-2",
               "29463-7", "39156-5", "59408-5"}) {
             assertTrue("vital " + code, e.observations.stream().anyMatch(o ->
@@ -270,7 +269,7 @@ public class CoversTest {
         for (HealthRecord.Procedure p : e.procedures) {
           if (e.coverId == null && isScreening(p)) {
             screeningsElsewhere++;
-            assertTrue("a screening is recorded in the visit it belongs to",
+            assertTrue("a screening is recorded in the visit it belongs to " + e.name,
                 p.start < e.start + TimeUnit.DAYS.toMillis(1));
           }
         }
@@ -537,5 +536,44 @@ public class CoversTest {
     assertTrue("most visits come within 14 days: " + onTime + " of " + visits,
         onTime * 4 >= visits * 3);
     assertTrue("a waiting module went on at the hospital", resumed > 0);
+  }
+
+  @Test
+  public void wellnessVisitAtACoverCountsAsTheWellnessVisit() throws Exception {
+    Generator g = generator();
+    writeCovers(Provider.getProviderList().get(0), 600);
+    int wellness = 0;
+    int referred = 0;
+    int vaccinated = 0;
+    for (int i = 0; i < 3 * PEOPLE; i++) {
+      Person person = g.generatePerson(i, 1000L + i);
+      List<Encounter> list = person.record.encounters;
+      for (int k = 0; k < list.size(); k++) {
+        Encounter e = list.get(k);
+        if (e.coverId == null || !e.type.equals("wellness")) {
+          continue;
+        }
+        wellness++;
+        assertTrue("from the minimum age", person.ageInYears(e.start) >= 65);
+        assertEquals("Encounter Module Scheduled Wellness", e.name);
+        assertEquals(Covers.byId(e.coverId).facility, e.provider);
+        assertTrue("no screening at a cover",
+            e.reports.isEmpty() && e.imagingStudies.isEmpty());
+        referred += Covers.referred(e) ? 1 : 0;
+        vaccinated += e.immunizations.isEmpty() ? 0 : 1;
+        // the visit is the person's wellness visit: no other wellness visit follows within a month
+        for (int j = k + 1; j < list.size(); j++) {
+          Encounter next = list.get(j);
+          if (next.type.equals("wellness") && next.coverId == null) {
+            assertTrue("the wellness clock is reset " + e.start,
+                next.start - e.start > TimeUnit.DAYS.toMillis(28));
+            break;
+          }
+        }
+      }
+    }
+    assertTrue("wellness visits took place at covers", wellness > 0);
+    assertTrue("they refer for tests", referred > 0);
+    assertTrue("they vaccinate", vaccinated > 0);
   }
 }

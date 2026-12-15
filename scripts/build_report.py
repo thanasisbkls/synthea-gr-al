@@ -351,6 +351,7 @@ APPENDIX_PROPS = [
     ["generate.covers.country", "(empty)", "gr, al", "Covers"],
     ["generate.covers.timezone", "UTC", "gr, al", "Covers"],
     ["generate.covers.visits_file", "empty: no visit moves", "gr, al", "Covers"],
+    ["generate.covers.wellness_min_age", "65", "common", "Covers"],
     ["generate.covers.skip_submodules", "empty", "common", "Covers"],
 ]
 

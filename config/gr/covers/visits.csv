@@ -1,4 +1,5 @@
 MODULE,STATE,CLASS,CODE,DESCRIPTION,KIND,TESTS,TIMED,DELAYS,VERDICT,WHY
+Encounter Module,Encounter Module Scheduled Wellness,wellness,,Routine wellness visit,wellness,0,0,0,yes,
 AIS_From_School_Screening_to_SOSORT_Recommendations Module,3_Months_Monitoring_Encounter,ambulatory,390906007,Follow-up encounter (procedure),check,0,0,0,no,hospital only: school screening programme
 AIS_From_School_Screening_to_SOSORT_Recommendations Module,6_Months_Monitoring_Encounter,ambulatory,390906007,Follow-up encounter (procedure),check,0,0,0,no,hospital only: school screening programme
 AIS_From_School_Screening_to_SOSORT_Recommendations Module,FTRB_Post_Referral_Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,no,hospital only: school screening programme

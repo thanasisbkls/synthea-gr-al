@@ -24,6 +24,8 @@ public final class EncounterModule extends Module {
 
   /** Attribute key for active wellness encounters. */
   public static final String ACTIVE_WELLNESS_ENCOUNTER = "active_wellness_encounter";
+  /** The name of the scheduled wellness visit, also its step in the table of cover visits. */
+  public static final String WELLNESS_VISIT = "Encounter Module Scheduled Wellness";
 
   /** Attribute key for active urgent care encounters. */
   public static final String ACTIVE_URGENT_CARE_ENCOUNTER = "active_urgent_care_encounter";
@@ -139,9 +141,12 @@ public final class EncounterModule extends Module {
     if (person.record.timeSinceLastWellnessEncounter(time)
         >= recommendedTimeBetweenWellnessVisits(person, time)) {
       Code code = getWellnessVisitCode(person, time);
+      // the visit may take place at a cover of the person's settlement
+      Covers.plan(person, time, "Encounter Module", WELLNESS_VISIT, EncounterType.WELLNESS);
       encounter = createEncounter(person, time, EncounterType.WELLNESS,
           ClinicianSpecialty.GENERAL_PRACTICE, code, name);
-      encounter.name = "Encounter Module Scheduled Wellness";
+      Covers.started(person, encounter);
+      encounter.name = WELLNESS_VISIT;
       Covers.referralSeen(person);
       person.attributes.put(ACTIVE_WELLNESS_ENCOUNTER, true);
       startedEncounter = true;
