@@ -41,6 +41,7 @@ import org.mitre.synthea.modules.DeathModule;
 import org.mitre.synthea.modules.EncounterModule;
 import org.mitre.synthea.modules.HealthInsuranceModule;
 import org.mitre.synthea.modules.LifecycleModule;
+import org.mitre.synthea.modules.WorkingHours;
 import org.mitre.synthea.world.agents.PayerManager;
 import org.mitre.synthea.world.agents.Person;
 import org.mitre.synthea.world.agents.Provider;
@@ -789,6 +790,7 @@ public class Generator {
       }
       encounterModule.endEncounterModuleEncounters(person, time);
       Covers.end(person);
+      WorkingHours.apply(person, Math.min(time + timestep, stop));
       person.lastUpdated = time;
       HealthRecordEditors.getInstance().executeAll(person, person.record, time, timestep);
       time += timestep;
@@ -830,7 +832,7 @@ public class Generator {
     // If the person is dead, we need a death certificate.
     DeathModule.process(person, time);
     // Cover encounters join the record only now, after every module has run
-    if (Covers.enabled()) {
+    if (Covers.enabled() || WorkingHours.enabled()) {
       person.record.sortEncounters();
     }
   }

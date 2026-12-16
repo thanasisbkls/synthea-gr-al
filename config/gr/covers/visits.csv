@@ -11,7 +11,7 @@ AIS_From_School_Screening_to_SOSORT_Recommendations Module,SSB_Post_Referral_Enc
 AIS_From_School_Screening_to_SOSORT_Recommendations Module,Surgery_Post_Referral_Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,no,hospital only: school screening programme
 Allergic Rhinitis Module,Allergic_Rhinitis_Diagnosis,ambulatory,185345009,Encounter for symptom (procedure),symptom,0,0,0,yes,
 Allergies and Treatment Module,Allergist_Initial_Visit,ambulatory,185347001,Encounter for problem (procedure),problem,30,1,0,no,a procedure that takes time is inside
-anemia_sub Module,Anemia_Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,4,5,1,no,a procedure that takes time is inside
+anemia_sub Module,Anemia_Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,5,5,1,no,a procedure that takes time is inside
 anemia_sub Module,Consult_Referral_to_Experts_Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,2,0,0,yes,
 Asthma Module,Asthma_Diagnosis,ambulatory,185345009,Encounter for symptom (procedure),symptom,0,0,0,yes,
 Attention Deficit Disorder Module,ADHD_Diagnosis,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,yes,
@@ -24,20 +24,20 @@ hormonetherapy_breast Module,ER-encounter,ambulatory,185347001,Encounter for pro
 Surgery_Therapy_Breast Module,BCS Follow-Up Treatment,ambulatory,185347001,Encounter for problem (procedure),problem,0,9,1,no,a procedure that takes time is inside
 Surgery_Therapy_Breast Module,Mastectomy Follow-Up Therapy,ambulatory,185347001,Encounter for problem (procedure),problem,0,4,1,no,a procedure that takes time is inside
 Surgery_Therapy_Breast Module,Next Day Radiation Treatment,ambulatory,185347001,Encounter for problem (procedure),problem,0,3,0,no,a procedure that takes time is inside
-Bronchitis Module,Doctor_Visit,ambulatory,185345009,Encounter for symptom (procedure),symptom,0,3,0,no,a procedure that takes time is inside
+Bronchitis Module,Doctor_Visit,ambulatory,185345009,Encounter for symptom (procedure),symptom,2,3,0,no,a procedure that takes time is inside
 Cerebral Palsy Module,Followup_Cerebral_Palsy_Encounter,ambulatory,390906007,Follow-up encounter (procedure),check,0,1,0,no,a procedure that takes time is inside
 Colorectal Cancer Module,Biopsy_Followup,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,no,"hospital only: cancer care, and its first symptom visit is not certain enough to move"
 Colorectal Cancer Module,Chemotherapy_Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,2,0,0,no,"hospital only: cancer care, and its first symptom visit is not certain enough to move"
-Colorectal Cancer Module,Diagnostic_Colonoscopy_Encounter,ambulatory,185349003,Encounter for check up (procedure),check,0,1,0,no,a procedure that takes time is inside
-Colorectal Cancer Module,Followup_Colonoscopy_Encounter,ambulatory,185349003,Encounter for check up (procedure),check,0,1,0,no,a procedure that takes time is inside
+Colorectal Cancer Module,Diagnostic_Colonoscopy_Encounter,ambulatory,185349003,Encounter for check up (procedure),check,1,1,0,no,a procedure that takes time is inside
+Colorectal Cancer Module,Followup_Colonoscopy_Encounter,ambulatory,185349003,Encounter for check up (procedure),check,1,1,0,no,a procedure that takes time is inside
 Colorectal Cancer Module,Oncologist_Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,no,"hospital only: cancer care, and its first symptom visit is not certain enough to move"
 Colorectal Cancer Module,Remission_Encounter,ambulatory,185349003,Encounter for check up (procedure),check,0,0,0,no,"hospital only: cancer care, and its first symptom visit is not certain enough to move"
-Colorectal Cancer Module,Routine_Colonoscopy_Encounter,ambulatory,185349003,Encounter for check up (procedure),check,2,1,0,no,a procedure that takes time is inside
+Colorectal Cancer Module,Routine_Colonoscopy_Encounter,ambulatory,185349003,Encounter for check up (procedure),check,3,1,0,no,a procedure that takes time is inside
 Colorectal Cancer Module,Symptom_Encounter,ambulatory,185345009,Encounter for symptom (procedure),symptom,0,0,0,no,"hospital only: cancer care, and its first symptom visit is not certain enough to move"
 Congestive Heart Failure Module,CHF initial workup encounter,ambulatory,185347001,Encounter for problem (procedure),problem,22,3,0,no,a procedure that takes time is inside
 Congestive Heart Failure Module,Followup CHF Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,3,0,0,no,hospital only: hospital-based care
 infection Module,Encounter for Test,ambulatory,185345009,Encounter for symptom (procedure),symptom,8,1,1,no,a procedure that takes time is inside
-Cystic Fibrosis Module,Quarterly_Checkup,ambulatory,185349003,Encounter for check up (procedure),check,0,5,0,no,a procedure that takes time is inside
+Cystic Fibrosis Module,Quarterly_Checkup,ambulatory,185349003,Encounter for check up (procedure),check,1,5,0,no,a procedure that takes time is inside
 Dentures Module,Fitting Encounter,ambulatory,390906007,Follow-up encounter (procedure),check,0,1,0,no,a procedure that takes time is inside
 Dentures Module,Initial Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,1,2,0,no,a procedure that takes time is inside
 Dentures Module,Surgery Encounter,ambulatory,390906007,Follow-up encounter (procedure),check,0,7,0,no,a procedure that takes time is inside
@@ -52,10 +52,10 @@ Food Allergies Module,PCP_Visit_For_Food_Allergy,ambulatory,185347001,Encounter 
 Gallstones Module,LC_Postoperative_Follow-up,ambulatory,185349003,Encounter for check up (procedure),check,0,0,0,yes,
 Gallstones Module,OC_Postoperative_Follow_up,ambulatory,185349003,Encounter for check up (procedure),check,0,0,0,yes,
 Gout Module,Gout_Diagnosis,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,yes,
-AVRr referral Module,Preoperative_Outpatient,ambulatory,390906007,Follow-up encounter (procedure),check,16,3,0,no,a procedure that takes time is inside
+AVRr referral Module,Preoperative_Outpatient,ambulatory,390906007,Follow-up encounter (procedure),check,18,3,0,no,a procedure that takes time is inside
 AVRr referral Module,VHD Referral Consultation,ambulatory,185347001,Encounter for problem (procedure),problem,0,0,0,no,hospital only: planned surgical care
 CABG referral Module,Cardiology Consultation Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,0,7,0,no,a procedure that takes time is inside
-CABG referral Module,Preoperative Outpatient,ambulatory,390906007,Follow-up encounter (procedure),check,21,3,0,no,a procedure that takes time is inside
+CABG referral Module,Preoperative Outpatient,ambulatory,390906007,Follow-up encounter (procedure),check,23,3,0,no,a procedure that takes time is inside
 cabg_sequence Module,Cardiac Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,0,1,0,no,a procedure that takes time is inside
 hiv_care Module,Baseline Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,11,23,0,no,a procedure that takes time is inside
 hiv_care Module,Monitoring Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,2,4,0,no,a procedure that takes time is inside
@@ -94,11 +94,11 @@ Sinusitis Module,Chronic_Sinusitis_Followup,ambulatory,185345009,Encounter for s
 Sinusitis Module,Doctor_Visit,ambulatory,185345009,Encounter for symptom (procedure),symptom,0,0,0,yes,
 Sleep Apnea Module,Initial Encounter,ambulatory,185345009,Encounter for symptom (procedure),symptom,0,2,0,no,a procedure that takes time is inside
 Sleep Apnea Module,Sleep Specialist Encounter,ambulatory,185345009,Encounter for symptom (procedure),symptom,0,2,0,no,a procedure that takes time is inside
-Sore Throat Module,Doctor_Visit,ambulatory,185345009,Encounter for symptom (procedure),symptom,0,0,0,yes,
+Sore Throat Module,Doctor_Visit,ambulatory,185345009,Encounter for symptom (procedure),symptom,1,0,0,yes,
 Total Joint Replacement Module,Pre_Procedure_Encounter,ambulatory,185349003,Encounter for check up (procedure),check,0,0,0,no,hospital only: planned surgical care
-UTI_Ambulatory Module,UTI Diagnosis,ambulatory,185345009,Encounter for symptom (procedure),symptom,4,12,0,no,a procedure that takes time is inside
-UTI_Telemed_Path Module,Ambulatory Encounter,ambulatory,390906007,Follow-up encounter (procedure),check,4,8,0,no,a procedure that takes time is inside
-UTI_Telemed_Path Module,Lab Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,4,4,0,no,a procedure that takes time is inside
+UTI_Ambulatory Module,UTI Diagnosis,ambulatory,185345009,Encounter for symptom (procedure),symptom,6,12,0,no,a procedure that takes time is inside
+UTI_Telemed_Path Module,Ambulatory Encounter,ambulatory,390906007,Follow-up encounter (procedure),check,6,8,0,no,a procedure that takes time is inside
+UTI_Telemed_Path Module,Lab Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,6,4,0,no,a procedure that takes time is inside
 Veteran Hyperlipidemia Module,annual_hyperlipidemia_assessment,ambulatory,390906007,Follow-up encounter (procedure),check,2,0,0,no,a regular check with a laboratory or imaging step
 Veteran Hyperlipidemia Module,followup_hyperlipidemia_encounter,ambulatory,390906007,Follow-up encounter (procedure),check,0,0,0,yes,
 Veteran Lung Cancer Module,Diagnosis Encounter II,outpatient,185347001,Encounter for problem (procedure),problem,0,1,0,no,a procedure that takes time is inside

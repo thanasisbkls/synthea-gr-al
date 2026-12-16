@@ -8,12 +8,14 @@ import java.util.List;
 import java.util.Map;
 
 import org.mitre.synthea.engine.Components.Range;
+import org.mitre.synthea.helpers.Config;
 import org.mitre.synthea.helpers.SimpleCSV;
 import org.mitre.synthea.helpers.Utilities;
 import org.mitre.synthea.helpers.ValueGenerator;
 import org.mitre.synthea.world.agents.Person;
 import org.mitre.synthea.world.concepts.BiometricsConfig;
 import org.mitre.synthea.world.concepts.HealthRecord;
+import org.mitre.synthea.world.concepts.VitalSign;
 
 /**
  * Generate realistic blood pressure vital signs,
@@ -129,6 +131,15 @@ public class BloodPressureValueGenerator extends ValueGenerator {
       + getMedicationImpacts(person)
       + getLifestyleImpacts(person, baseline, time)
       + getVariation(person, time);
+
+    // The two pressures are drawn apart. The smallest gap between them (generate.biometrics.
+    // min_pulse_pressure, mmHg, 0 means none) keeps the diastolic pressure from coming close to
+    // the systolic one.
+    int minPulsePressure = Config.getAsInteger("generate.biometrics.min_pulse_pressure", 0);
+    if (sysDias == SysDias.DIASTOLIC && minPulsePressure > 0) {
+      cachedValue = Math.min(cachedValue,
+          person.getVitalSign(VitalSign.SYSTOLIC_BLOOD_PRESSURE, time) - minPulsePressure);
+    }
 
     cacheTime = time;
     return cachedValue;

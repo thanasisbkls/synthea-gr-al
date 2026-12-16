@@ -65,6 +65,7 @@ public class CoversTest {
     Config.set(Covers.SCHEDULE_FILE, "");
     Config.set(Covers.SITES_FILE, "");
     Config.set(Covers.VISITS_FILE, "");
+    Config.set(Covers.HOSPITAL_PROCEDURES_FILE, "");
     Config.set("generate.covers.skip_submodules", "");
     Config.set("generate.covers.country", "");
     Covers.reset();
@@ -109,6 +110,7 @@ public class CoversTest {
     Config.set(Covers.SCHEDULE_FILE, file.getPath());
     Config.set("generate.covers.timezone", "UTC");
     Config.set(Covers.VISITS_FILE, "config/gr/covers/visits.csv");
+    Config.set(Covers.HOSPITAL_PROCEDURES_FILE, "config/common/covers/hospital_procedures.csv");
     Covers.reset();
   }
 
@@ -232,6 +234,9 @@ public class CoversTest {
         checkups++;
         assertTrue("reports", e.reports.isEmpty());
         assertTrue("imaging", e.imagingStudies.isEmpty());
+        for (HealthRecord.Procedure p : e.procedures) {
+          assertFalse("equipment " + p.codes.get(0).display, Covers.hospitalProcedure(p.codes));
+        }
         for (Observation o : e.observations) {
           assertTrue("laboratory " + o.codes.get(0).display, !"laboratory".equals(o.category));
         }
@@ -575,5 +580,17 @@ public class CoversTest {
     assertTrue("wellness visits took place at covers", wellness > 0);
     assertTrue("they refer for tests", referred > 0);
     assertTrue("they vaccinate", vaccinated > 0);
+  }
+
+  @Test
+  public void proceduresThatNeedEquipmentAreHospitalProcedures() throws Exception {
+    writeCovers(Provider.getProviderList().get(0), 10);
+    HealthRecord.Code spirometry = new HealthRecord.Code("SNOMED-CT", "127783003", "Spirometry");
+    HealthRecord.Code injection = new HealthRecord.Code("SNOMED-CT", "76601001", "Injection");
+    assertTrue(Covers.hospitalProcedure(java.util.Arrays.asList(injection, spirometry)));
+    assertFalse(Covers.hospitalProcedure(java.util.Arrays.asList(injection)));
+    Config.set(Covers.SCHEDULE_FILE, "");
+    assertFalse("nothing is held when covers are off",
+        Covers.hospitalProcedure(java.util.Arrays.asList(spirometry)));
   }
 }

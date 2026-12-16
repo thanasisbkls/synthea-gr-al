@@ -6,11 +6,13 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Before;
 import org.junit.Test;
+import org.mitre.synthea.helpers.Config;
 import org.mitre.synthea.helpers.ConstantValueGenerator;
 import org.mitre.synthea.helpers.TrendingValueGenerator;
 import org.mitre.synthea.helpers.Utilities;
 import org.mitre.synthea.helpers.ValueGenerator;
 import org.mitre.synthea.world.agents.Person;
+import org.mitre.synthea.world.concepts.VitalSign;
 
 public class VitalsValueGeneratorTest {
   private Person person;
@@ -77,6 +79,23 @@ public class VitalsValueGeneratorTest {
     for (long time = 0L; time < ONE_DAY * 100; time += ONE_DAY) {
       double testValue = bloodPressureValueGenerator.getValue(time);
       System.out.println("Value @ " + time + ": " + testValue);
+    }
+  }
+
+  @Test
+  public void diastolicPressureStaysUnderTheSystolicOneByTheSetGap() {
+    Config.set("generate.biometrics.min_pulse_pressure", "80");
+    try {
+      person.setVitalSign(VitalSign.SYSTOLIC_BLOOD_PRESSURE, new BloodPressureValueGenerator(
+          person, BloodPressureValueGenerator.SysDias.SYSTOLIC));
+      BloodPressureValueGenerator diastolic = new BloodPressureValueGenerator(
+          person, BloodPressureValueGenerator.SysDias.DIASTOLIC);
+      for (long t = 0L; t < ONE_DAY * 100; t += ONE_DAY) {
+        double systolic = person.getVitalSign(VitalSign.SYSTOLIC_BLOOD_PRESSURE, t);
+        assertTrue(diastolic.getValue(t) <= systolic - 80);
+      }
+    } finally {
+      Config.remove("generate.biometrics.min_pulse_pressure");
     }
   }
 }

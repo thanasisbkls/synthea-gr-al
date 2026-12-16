@@ -273,13 +273,17 @@ public abstract class State implements Cloneable, Serializable {
   }
 
   /**
-   * Whether the state records a laboratory test, a report of laboratory results or an imaging
-   * study. A cover has no laboratory and no imaging, so a module that reaches such a state in a
-   * cover exam waits for the hospital.
+   * Whether the state records a laboratory test, a report of laboratory results, an imaging
+   * study or a procedure that needs equipment (spirometry, a bone density scan). A cover has no
+   * laboratory, imaging or such equipment, so a module that reaches such a state in a cover exam
+   * waits for the hospital.
    */
   private boolean needsEquipment() {
     if (this instanceof ImagingStudy) {
       return true;
+    }
+    if (this instanceof Procedure) {
+      return Covers.hospitalProcedure(((Procedure) this).codes);
     }
     if (this instanceof DiagnosticReport) {
       for (Observation observation : ((ObservationGroup) this).observations) {
@@ -306,6 +310,8 @@ public abstract class State implements Cloneable, Serializable {
     List<Code> list = null;
     if (this instanceof Observation) {
       list = ((Observation) this).codes;
+    } else if (this instanceof Procedure) {
+      list = ((Procedure) this).codes;
     } else if (this instanceof ObservationGroup) {
       list = ((ObservationGroup) this).codes;
     } else if (this instanceof ImagingStudy) {

@@ -249,7 +249,7 @@ INSERTS = {
          "(new vaccines ASTRAZENECA, SPUTNIK_V, CORONAVAC), C19VaccineAgeDistributions changed. Test: C19VaccinationConfigTest", None),
     ],
     "2.9": [
-        ("Properties read by EncounterModule and their defaults, read from the code (none is set in the country files)",
+        ("Properties read by EncounterModule and their defaults, read from the code (only symptom_visit_min_days is set, in config/common, see 2.12)",
          encounter_defaults()),
     ],
     "2.10": [
@@ -353,6 +353,12 @@ APPENDIX_PROPS = [
     ["generate.covers.visits_file", "empty: no visit moves", "gr, al", "Covers"],
     ["generate.covers.wellness_min_age", "65", "common", "Covers"],
     ["generate.covers.skip_submodules", "empty", "common", "Covers"],
+    ["generate.covers.hospital_procedures_file", "empty: none held", "common", "Covers, State"],
+    ["generate.encounters.symptom_visit_min_days", "0 (no limit)", "common (60)", "EncounterModule"],
+    ["generate.working_hours.enabled", "false", "common (true)", "WorkingHours"],
+    ["generate.working_hours.open_hour, .close_hour", "8, 17", "common", "WorkingHours"],
+    ["generate.working_hours.timezone", "UTC", "gr, al", "WorkingHours"],
+    ["generate.biometrics.min_pulse_pressure", "0 (no limit)", "common (30)", "BloodPressureValueGenerator"],
 ]
 
 APPENDIX_FILES = [
@@ -364,7 +370,9 @@ APPENDIX_FILES = [
     ["Names, streets, language", "names.yml, language_lookup.json", "Names, Demographics, LifecycleModule, Provider", "NamesTest, DemographicsTest"],
     ["Immunization schedule", "config/<cc>/immunization_schedule.json", "Immunizations", "ImmunizationScheduleFilesTest"],
     ["COVID vaccination", "config/<cc>/covid_vaccination.json, covid_dose_rates.csv", "C19VaccinationConfig, C19ImmunizationModule, C19Vaccine, C19VaccineAgeDistributions", "C19VaccinationConfigTest (test resources covid/test_vaccination.json, test_dose_rates.csv)"],
-    ["Encounter patterns", "none set", "EncounterModule", "EncounterSettingsTest"],
+    ["Encounter patterns", "symptom_visit_min_days only", "EncounterModule", "EncounterSettingsTest"],
+    ["Visit times, blood pressure, oxygen saturation", "config/common/synthea.properties, config/common/biometrics.yml",
+     "WorkingHours, BloodPressureValueGenerator, EncounterModule", "WorkingHoursTest, VitalsValueGeneratorTest, EncounterSettingsTest, test_biometrics_override.py"],
     ["US modules, calibration copies", "config/common/modules/, config/<cc>/modules/", "none", "test_replacement_modules.py"],
     ["Socioeconomic category", "config/<cc>/synthea.properties", "scripts/ses_thresholds.py", "none"],
     ["Deaths", "config/<cc>/death_risks.csv", "LifecycleModule, scripts/death_risks.py", "LifecycleModuleTest, test_death_risks.py"],
@@ -404,8 +412,12 @@ JAVA_CHANGES = [
      "age bands such as 40-49 and 75+, dose rates from the country file, no duplicate entries when built twice"],
     ["modules/CardiovascularDiseaseModule", "storeMonthlyRisks (new), calculateCardioRisk, calculateAscvdRisk",
      "heart attack and IHD risk times lifecycle.cardiovascular.mi_risk_factor and ihd_risk_factor"],
-    ["modules/EncounterModule", "setting (new), process, recommendedTimeBetweenWellnessVisits",
-     "symptom thresholds and wellness intervals from generate.encounters.* (defaults unchanged)"],
+    ["modules/EncounterModule", "setting (new), process, recommendedTimeBetweenWellnessVisits, symptomVisitAllowed (new)",
+     "symptom thresholds, wellness intervals and the shortest time between symptom-driven visits from generate.encounters.* (defaults unchanged)"],
+    ["modules/WorkingHours (new)", "apply, move",
+     "wellness, ambulatory and outpatient visits outside the working days and hours move forward inside their step (generate.working_hours.*, off by default)"],
+    ["modules/BloodPressureValueGenerator", "getValue",
+     "the diastolic pressure stays generate.biometrics.min_pulse_pressure under the systolic one (0 by default)"],
     ["world/concepts/BiometricsConfig", "loadOverride (new), lookup (new), get",
      "values from generate.biometrics.override_file before the built-in biometrics.yml"],
     ["helpers/Telemedicine", "isEnabled (new), shouldEncounterBeVirtual",

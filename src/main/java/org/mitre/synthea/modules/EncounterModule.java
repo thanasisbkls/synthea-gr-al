@@ -3,6 +3,7 @@ package org.mitre.synthea.modules;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 import org.mitre.synthea.engine.Module;
 import org.mitre.synthea.helpers.Attributes;
@@ -50,6 +51,9 @@ public final class EncounterModule extends Module {
   /** Threshold for symptoms to trigger an emergency room visit. */
   public static final int EMERGENCY_SYMPTOM_THRESHOLD = 500;
 
+  /** Attribute key for the time of the last symptom-driven visit. */
+  public static final String LAST_SYMPTOM_VISIT_TIME = "last_symptom_visit_time";
+
   /** Attribute key for the last visit symptom total. */
   public static final String LAST_VISIT_SYMPTOM_TOTAL = "last_visit_symptom_total";
 
@@ -96,6 +100,13 @@ public final class EncounterModule extends Module {
       setting("symptom_threshold.urgent_care", URGENT_CARE_SYMPTOM_THRESHOLD);
   private final int emergencyThreshold =
       setting("symptom_threshold.emergency", EMERGENCY_SYMPTOM_THRESHOLD);
+
+  // The fewest days between two symptom-driven visits (urgent care, emergency or the family
+  // doctor): generate.encounters.symptom_visit_min_days. 0 (the default) means no limit. Some
+  // modules draw their symptoms again at every step, so the total changes every week and
+  // without a limit the person goes to a doctor every week.
+  private final long symptomVisitMinMillis = TimeUnit.DAYS.toMillis(
+      setting("symptom_visit_min_days", 0));
 
   // Wellness visit intervals: generate.encounters.wellness.interval_months.* for the first
   // 3 years (up to the age in months), interval_years.* from 4 years (a very large number of
@@ -161,7 +172,8 @@ public final class EncounterModule extends Module {
       if (!person.attributes.containsKey(LAST_VISIT_SYMPTOM_TOTAL)) {
         person.attributes.put(LAST_VISIT_SYMPTOM_TOTAL, 0);
       }
-      if (person.symptomTotal() != (int)person.attributes.get(LAST_VISIT_SYMPTOM_TOTAL)) {
+      if (person.symptomTotal() != (int)person.attributes.get(LAST_VISIT_SYMPTOM_TOTAL)
+          && symptomVisitAllowed(person, time)) {
         person.attributes.put(LAST_VISIT_SYMPTOM_TOTAL, person.symptomTotal());
         person.addressLargestSymptom();
         encounter = createEncounter(person, time, EncounterType.EMERGENCY,
@@ -174,7 +186,8 @@ public final class EncounterModule extends Module {
       if (!person.attributes.containsKey(LAST_VISIT_SYMPTOM_TOTAL)) {
         person.attributes.put(LAST_VISIT_SYMPTOM_TOTAL, 0);
       }
-      if (person.symptomTotal() != (int)person.attributes.get(LAST_VISIT_SYMPTOM_TOTAL)) {
+      if (person.symptomTotal() != (int)person.attributes.get(LAST_VISIT_SYMPTOM_TOTAL)
+          && symptomVisitAllowed(person, time)) {
         person.attributes.put(LAST_VISIT_SYMPTOM_TOTAL, person.symptomTotal());
         person.addressLargestSymptom();
         encounter = createEncounter(person, time, EncounterType.URGENTCARE,
@@ -187,7 +200,8 @@ public final class EncounterModule extends Module {
       if (!person.attributes.containsKey(LAST_VISIT_SYMPTOM_TOTAL)) {
         person.attributes.put(LAST_VISIT_SYMPTOM_TOTAL, 0);
       }
-      if (person.symptomTotal() != (int)person.attributes.get(LAST_VISIT_SYMPTOM_TOTAL)) {
+      if (person.symptomTotal() != (int)person.attributes.get(LAST_VISIT_SYMPTOM_TOTAL)
+          && symptomVisitAllowed(person, time)) {
         person.attributes.put(LAST_VISIT_SYMPTOM_TOTAL, person.symptomTotal());
         person.addressLargestSymptom();
         encounter = createEncounter(person, time, EncounterType.OUTPATIENT,
@@ -204,6 +218,19 @@ public final class EncounterModule extends Module {
 
     // java modules will never "finish"
     return false;
+  }
+
+  /**
+   * Whether enough time has passed since the last symptom-driven visit. A visit that is allowed
+   * is noted.
+   */
+  private boolean symptomVisitAllowed(Person person, long time) {
+    Long last = (Long) person.attributes.get(LAST_SYMPTOM_VISIT_TIME);
+    if (last != null && time - last < symptomVisitMinMillis) {
+      return false;
+    }
+    person.attributes.put(LAST_SYMPTOM_VISIT_TIME, time);
+    return true;
   }
 
   /**

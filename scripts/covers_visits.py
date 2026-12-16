@@ -7,7 +7,7 @@ visit step: a step of a module (not a wellness step) that starts an ambulatory o
 encounter of a primary-care kind: a symptom visit, a problem visit, or a regular check (a
 follow-up or a check-up). For each step the script counts what can happen inside the visit
 (from the step to the end of the encounter, submodules included): laboratory or imaging states
-(TESTS), procedures that take time (TIMED) and delays (DELAYS). The VERDICT is yes unless:
+and the procedures of config/common/covers/hospital_procedures.csv (TESTS), procedures that take time (TIMED) and delays (DELAYS). The VERDICT is yes unless:
 
 - a procedure that takes time is inside (surgery, dialysis and the like, and results that would
   land in a later step),
@@ -69,10 +69,21 @@ def targets(state):
     return found
 
 
+def hospital_procedures(root=ROOT):
+    with open(os.path.join(root, "config", "common", "covers", "hospital_procedures.csv"),
+              newline="", encoding="utf-8") as f:
+        return {r["CODE"] for r in csv.DictReader(f)}
+
+
+HOSPITAL_PROCEDURES = hospital_procedures()
+
+
 def needs_equipment(state):
     kind = state["type"]
     if kind == "ImagingStudy":
         return True
+    if kind == "Procedure":
+        return any(str(c.get("code")) in HOSPITAL_PROCEDURES for c in state.get("codes", []))
     if kind == "DiagnosticReport":
         return any(o.get("category") in EQUIPMENT for o in state.get("observations", []))
     return kind in ("Observation", "MultiObservation") and state.get("category") in EQUIPMENT

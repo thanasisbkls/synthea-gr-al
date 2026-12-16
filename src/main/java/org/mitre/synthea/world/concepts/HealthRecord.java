@@ -1044,6 +1044,8 @@ public class HealthRecord implements Serializable {
   public Provider provider;
   /** encounters in this health record */
   public List<Encounter> encounters;
+  /** whether a visit was moved in time, so that the encounters must be sorted at the end */
+  public boolean reordered;
   /** A map of ids to entries in the record */
   @JSONSkip
   public Map<String, Entry> present;
@@ -1506,11 +1508,11 @@ public class HealthRecord implements Serializable {
   /**
    * Put the encounters in time order. A cover exam is recorded at the time of the simulation step
    * and moved to the time of the cover afterwards, which can put it after an encounter that
-   * started later in the same step. The sort is stable and is done only for a record that has a
-   * cover exam.
+   * started later in the same step, and the same holds for a visit moved into working hours. The
+   * sort is stable and is done only for a record that has a cover exam or a moved visit.
    */
   public void sortEncounters() {
-    if (encounters.stream().noneMatch(e -> e.coverId != null)) {
+    if (!reordered && encounters.stream().noneMatch(e -> e.coverId != null)) {
       return;
     }
     encounters.sort(java.util.Comparator.comparingLong(e -> e.start));

@@ -1,0 +1,28 @@
+CODE,DISPLAY,REASON
+127783003,Spirometry (procedure),spirometer
+23426006,Measurement of respiratory function (procedure),spirometer
+312681000,Bone density scan (procedure),DXA scanner
+117015009,Throat culture (procedure),laboratory culture
+117010004,Urine culture (procedure),laboratory culture
+441550005,Urinalysis with reflex to microscopy and culture (procedure),laboratory
+60218003,"Urinalysis, protein, qualitative (procedure)",laboratory
+104091002,"Hemogram, automated, with red blood cells, white blood cells and platelets (procedure)",laboratory
+14768001,Peripheral blood smear interpretation (procedure),laboratory
+44608003,Blood group typing (procedure),laboratory
+47758006,Hepatitis B surface antigen measurement (procedure),laboratory
+31676001,Human immunodeficiency virus antigen test (procedure),laboratory
+310861008,Chlamydia antigen test (procedure),laboratory
+165829005,Gonorrhea infection titer test (procedure),laboratory
+269828009,Syphilis infectious titer test (procedure),laboratory
+104375008,"Hepatitis C antibody, confirmatory test (procedure)",laboratory
+314098000,Rubella screening test (procedure),laboratory
+104326007,Measurement of Varicella-zoster virus antibody (procedure),laboratory
+118001005,Streptococcus pneumoniae group B antigen assay (procedure),laboratory
+269911007,Sputum examination (procedure),laboratory
+90226004,"Cytopathology procedure, preparation of smear, genital source (procedure)",laboratory
+275833003,Alpha-fetoprotein test - antenatal (procedure),laboratory
+443529005,Detection of chromosomal aneuploidy in prenatal amniotic fluid (procedure),laboratory
+71651007,Mammography (procedure),mammography unit
+73761001,Colonoscopy (procedure),endoscopy unit
+169230002,Ultrasound scan for fetal viability (procedure),ultrasound
+271442007,Fetal anatomy study (procedure),ultrasound

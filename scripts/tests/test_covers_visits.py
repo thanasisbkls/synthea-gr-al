@@ -22,6 +22,19 @@ class CoversVisitsTest(unittest.TestCase):
             built = [{k: str(v) for k, v in row.items()} for row in covers_visits.build(cc)]
             self.assertEqual(built, stored, "rerun scripts/covers_visits.py " + cc)
 
+    def test_every_hospital_procedure_is_a_procedure_of_some_module(self):
+        # a mistyped code would hold nothing back at a cover
+        used = set()
+        for cc in ("gr", "al"):
+            for module in covers_visits.load_modules(cc).values():
+                for state in module["states"].values():
+                    if state["type"] == "Procedure":
+                        used.update(str(c.get("code")) for c in state.get("codes", []))
+        listed = read("config", "common", "covers", "hospital_procedures.csv")
+        self.assertTrue(listed)
+        for row in listed:
+            self.assertIn(row["CODE"], used, row["DISPLAY"])
+
     def test_the_verdicts_follow_the_rules(self):
         excluded = covers_visits.hospital_only()
         for cc in ("gr", "al"):

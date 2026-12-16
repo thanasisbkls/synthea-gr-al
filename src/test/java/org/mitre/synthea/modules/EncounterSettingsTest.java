@@ -1,6 +1,8 @@
 package org.mitre.synthea.modules;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.After;
 import org.junit.Before;
@@ -22,6 +24,7 @@ import org.mitre.synthea.world.geography.Location;
 public class EncounterSettingsTest {
   private static final String[] PROPERTIES = {
       "symptom_threshold.pcp", "symptom_threshold.urgent_care", "symptom_threshold.emergency",
+      "symptom_visit_min_days",
       "wellness.interval_months.age_0_1_months", "wellness.interval_months.age_2_5_months",
       "wellness.interval_months.age_6_17_months",
       "wellness.interval_months.age_18_months_to_3_years",
@@ -201,5 +204,41 @@ public class EncounterSettingsTest {
     set("symptom_threshold.urgent_care", 470);
     set("symptom_threshold.emergency", 480);
     assertEquals("none", symptomDrivenEncounterType(new EncounterModule(), 450));
+  }
+
+  /** Two symptom-driven visits, the second one after a number of days; true if there is one. */
+  private static boolean secondSymptomVisit(EncounterModule module, int daysLater) {
+    Person person = new Person(2L);
+    person.attributes.put(Person.INCOME, 100000);
+    person.attributes.put(Person.BIRTHDATE, TestHelper.timestamp(1970, 1, 1, 0, 0, 0));
+    Location location = new Location(Config.get("test_state.default", "Massachusetts"), null);
+    location.assignPoint(person, location.randomCityName(person));
+    long start = TestHelper.timestamp(2020, 6, 1, 8, 0, 0);
+    person.coverage.setPlanToNoInsurance(TestHelper.timestamp(1970, 1, 1, 0, 0, 0));
+    person.coverage.setPlanToNoInsurance(start + Utilities.convertTime("years", 1));
+    module.process(person, start);
+    module.endEncounterModuleEncounters(person, start + Utilities.convertTime("hours", 1));
+    long first = start + Utilities.convertTime("days", 1);
+    person.setSymptom("Test", "Test", "Test", first, 450, false);
+    module.process(person, first);
+    module.endEncounterModuleEncounters(person, first + Utilities.convertTime("hours", 1));
+    int before = person.record.encounters.size();
+    long second = first + Utilities.convertTime("days", daysLater);
+    person.setSymptom("Test", "Test", "Test", second, 460, false);
+    module.process(person, second);
+    return person.record.encounters.size() > before;
+  }
+
+  @Test
+  public void symptomVisitsAreNotLimitedByDefault() {
+    assertTrue(secondSymptomVisit(new EncounterModule(), 7));
+  }
+
+  @Test
+  public void symptomVisitsKeepTheSetDistance() {
+    set("symptom_visit_min_days", 60);
+    assertFalse(secondSymptomVisit(new EncounterModule(), 7));
+    assertFalse(secondSymptomVisit(new EncounterModule(), 59));
+    assertTrue(secondSymptomVisit(new EncounterModule(), 61));
   }
 }

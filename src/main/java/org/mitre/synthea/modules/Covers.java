@@ -65,6 +65,8 @@ import org.mitre.synthea.world.concepts.VitalSign;
 public final class Covers {
   /** Property: the sites file. */
   public static final String SITES_FILE = "generate.covers.sites_file";
+  /** Property: the diagnostic procedures that need equipment a cover does not have. */
+  public static final String HOSPITAL_PROCEDURES_FILE = "generate.covers.hospital_procedures_file";
   /** Property: the table of the visit steps that can take place at a cover. */
   public static final String VISITS_FILE = "generate.covers.visits_file";
   /** Property: the schedule file. Covers are off when it is empty. */
@@ -182,6 +184,8 @@ public final class Covers {
     final int wellnessMinAge = Config.getAsInteger("generate.covers.wellness_min_age", 65);
     /** The visit steps that can take place at a cover: module name, then step names. */
     final Map<String, Set<String>> visits = new HashMap<>();
+    /** The codes of the procedures that need a laboratory or equipment (spirometry, scans). */
+    final Set<String> hospitalProcedures = new HashSet<>();
     /** The submodules (by name) that are left out of a cover exam. */
     final Set<String> skippedSubmodules = new HashSet<>();
   }
@@ -235,6 +239,12 @@ public final class Covers {
           result.visits.computeIfAbsent(row.get("MODULE"), m -> new HashSet<>())
               .add(row.get("STATE"));
         }
+      }
+    }
+    String proceduresFile = Config.get(HOSPITAL_PROCEDURES_FILE, "");
+    if (!proceduresFile.isEmpty()) {
+      for (Map<String, String> row : read(proceduresFile)) {
+        result.hospitalProcedures.add(row.get("CODE"));
       }
     }
     for (String name : Config.get("generate.covers.skip_submodules", "").split(",")) {
@@ -334,6 +344,26 @@ public final class Covers {
         if (time >= from && time < from + EXAM_FLOW_MILLIS) {
           return true;
         }
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Whether a procedure needs a laboratory or equipment that a cover does not have (spirometry,
+   * a bone density scan, a culture), so that it waits for the hospital like a laboratory test.
+   *
+   * @param codes the codes of the procedure
+   * @return true if one of them is in the file {@code generate.covers.hospital_procedures_file}
+   */
+  public static boolean hospitalProcedure(List<Code> codes) {
+    if (!enabled()) {
+      return false;
+    }
+    Set<String> list = schedule().hospitalProcedures;
+    for (Code code : codes) {
+      if (list.contains(code.code)) {
+        return true;
       }
     }
     return false;
@@ -734,7 +764,7 @@ public final class Covers {
   }
 
   /** Move an encounter and everything recorded in it by some time. */
-  private static void shift(Encounter encounter, long delta) {
+  static void shift(Encounter encounter, long delta) {
     List<HealthRecord.Entry> entries = new ArrayList<>();
     entries.addAll(encounter.conditions);
     entries.addAll(encounter.allergies);

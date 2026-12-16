@@ -11,6 +11,11 @@ lifecycle:
   adult_weight_gain: [0.0, 1.0]     # kilograms per year, up to age 49
   geriatric_weight_loss: [0.3, 0.6] # kilograms per year, from the age below
   geriatric_weight_loss_age: 70
+# Oxygen saturation of a healthy person: 95 to 99 (upstream 90 to 99, which gave a median of 94.5 and
+# half of the healthy people under 95, the lower end of normal; Mayo Clinic: normal is 95 to 100).
+cardiovascular:
+  oxygen_saturation:
+    normal: [95, 99]
 # Read at the top level of the file by the weight loss module (upstream keeps its values under
 # 'weightloss:', where the code does not look)
 start_prob: 0.0

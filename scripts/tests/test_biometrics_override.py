@@ -25,6 +25,13 @@ class BiometricsOverrideTest(unittest.TestCase):
                                  "modules", "LifecycleModule.java"), encoding="utf-8").read()
         self.assertIn('"lifecycle.geriatric_weight_loss_age"', code)
 
+    def test_healthy_oxygen_saturation_is_95_to_99(self):
+        text = open(OVERRIDE, encoding="utf-8").read()
+        self.assertRegex(text, r"(?m)^cardiovascular:\n  oxygen_saturation:\n    normal: \[95, 99\]$")
+        code = open(os.path.join(ROOT, "src", "main", "java", "org", "mitre", "synthea",
+                                 "modules", "LifecycleModule.java"), encoding="utf-8").read()
+        self.assertIn('"cardiovascular.oxygen_saturation.normal"', code)
+
 
 if __name__ == "__main__":
     unittest.main()
