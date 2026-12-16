@@ -249,7 +249,7 @@ INSERTS = {
          "(new vaccines ASTRAZENECA, SPUTNIK_V, CORONAVAC), C19VaccineAgeDistributions changed. Test: C19VaccinationConfigTest", None),
     ],
     "2.9": [
-        ("Properties read by EncounterModule and their defaults, read from the code (only symptom_visit_min_days is set, in config/common, see 2.12)",
+        ("Properties read by EncounterModule and their defaults, read from the code (only symptom_total_after_visit is set, in config/common, see 2.12)",
          encounter_defaults()),
     ],
     "2.10": [
@@ -354,7 +354,8 @@ APPENDIX_PROPS = [
     ["generate.covers.wellness_min_age", "65", "common", "Covers"],
     ["generate.covers.skip_submodules", "empty", "common", "Covers"],
     ["generate.covers.hospital_procedures_file", "empty: none held", "common", "Covers, State"],
-    ["generate.encounters.symptom_visit_min_days", "0 (no limit)", "common (60)", "EncounterModule"],
+    ["generate.encounters.symptom_visit_min_days", "0 (no limit)", "common (0, not used)", "EncounterModule"],
+    ["generate.encounters.symptom_total_after_visit", "0", "common (1)", "EncounterModule"],
     ["generate.working_hours.enabled", "false", "common (true)", "WorkingHours"],
     ["generate.working_hours.open_hour, .close_hour", "8, 17", "common", "WorkingHours"],
     ["generate.working_hours.timezone", "UTC", "gr, al", "WorkingHours"],
@@ -370,7 +371,7 @@ APPENDIX_FILES = [
     ["Names, streets, language", "names.yml, language_lookup.json", "Names, Demographics, LifecycleModule, Provider", "NamesTest, DemographicsTest"],
     ["Immunization schedule", "config/<cc>/immunization_schedule.json", "Immunizations", "ImmunizationScheduleFilesTest"],
     ["COVID vaccination", "config/<cc>/covid_vaccination.json, covid_dose_rates.csv", "C19VaccinationConfig, C19ImmunizationModule, C19Vaccine, C19VaccineAgeDistributions", "C19VaccinationConfigTest (test resources covid/test_vaccination.json, test_dose_rates.csv)"],
-    ["Encounter patterns", "symptom_visit_min_days only", "EncounterModule", "EncounterSettingsTest"],
+    ["Encounter patterns", "symptom_total_after_visit only", "EncounterModule", "EncounterSettingsTest"],
     ["Visit times, blood pressure, oxygen saturation", "config/common/synthea.properties, config/common/biometrics.yml",
      "WorkingHours, BloodPressureValueGenerator, EncounterModule", "WorkingHoursTest, VitalsValueGeneratorTest, EncounterSettingsTest, test_biometrics_override.py"],
     ["US modules, calibration copies", "config/common/modules/, config/<cc>/modules/", "none", "test_replacement_modules.py"],

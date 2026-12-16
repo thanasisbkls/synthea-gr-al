@@ -2,7 +2,9 @@
   "name": "Chronic Kidney Disease",
   "remarks": [
     "Replaces src/main/resources/modules/chronic_kidney_disease.json. Load it with -d config/common/modules.",
-    "Only the monthly chance of going from CKD stage 4 to end-stage renal disease differs: 0.01 upstream, multiplied by 0.3.",
+    "Every Symptom state has a fixed value, the middle of the upstream range, instead of a new random draw. The progression loops of this module run every month and draw the symptom again each time, so the symptom total of the person changed all the time and EncounterModule sent them to urgent care or the family doctor over and over with a full check-up. A stage of a chronic disease has a steady symptom burden, so the value changes only when the stage changes.",
+    "The step of a stage that stays the same no longer goes back through the state that sets the stage and its symptoms (a stay goes straight to the loop's end or to the chance states that follow), so the symptoms are set when the stage changes and not again every month. Upstream set them again every month, which marked them as new and sent the person to a visit each time.",
+    "Apart from the symptom values, only the monthly chance of going from CKD stage 4 to end-stage renal disease differs: 0.01 upstream, multiplied by 0.3.",
     "Reason: with the upstream value end-stage renal disease started in 967 per million adults a year in Greek runs, against 251 per million population commencing renal replacement therapy in Greece (ERA-EDTA Registry annual report 2016, about 300 per million adults), and its patients were 63 of 316 deaths at ages 40 to 84 where the Greek kidney statistics imply about 5. See LOCALIZATION_LOG.md."
   ],
   "states": {
@@ -119,7 +121,7 @@
           "distributions": [
             {
               "distribution": 0.98,
-              "transition": "Set_CKD_1 Damage"
+              "transition": "Loop_back_to_Start"
             },
             {
               "distribution": 0.02,
@@ -137,7 +139,7 @@
           "distributions": [
             {
               "distribution": 0.99,
-              "transition": "Set_CKD_2 Damage"
+              "transition": "Loop_back_to_Start"
             },
             {
               "distribution": 0.01,
@@ -155,7 +157,7 @@
           "distributions": [
             {
               "distribution": 0.99,
-              "transition": "Set_CKD_3 Damage"
+              "transition": "Loop_back_to_Start"
             },
             {
               "distribution": 0.01,
@@ -173,7 +175,7 @@
           "distributions": [
             {
               "distribution": 0.997,
-              "transition": "Set_CKD_4 Damage"
+              "transition": "Loop_back_to_Start"
             },
             {
               "distribution": 0.003,
@@ -267,159 +269,142 @@
     "CKD1_Symptom_1": {
       "type": "Symptom",
       "symptom": "Hunger",
-      "range": {
-        "low": 1,
-        "high": 100
-      },
-      "direct_transition": "CKD1_Symptom_2"
+      "direct_transition": "CKD1_Symptom_2",
+      "exact": {
+        "quantity": 50
+      }
     },
     "CKD2_Symptom_1": {
       "type": "Symptom",
       "symptom": "Hunger",
-      "range": {
-        "low": 20,
-        "high": 100
-      },
-      "direct_transition": "CKD2_Symptom_2"
+      "direct_transition": "CKD2_Symptom_2",
+      "exact": {
+        "quantity": 60
+      }
     },
     "CKD2_Symptom_2": {
       "type": "Symptom",
       "symptom": "Fatigue",
-      "range": {
-        "low": 20,
-        "high": 100
-      },
-      "direct_transition": "CKD2_Symptom_3"
+      "direct_transition": "CKD2_Symptom_3",
+      "exact": {
+        "quantity": 60
+      }
     },
     "CKD2_Symptom_3": {
       "type": "Symptom",
       "symptom": "Frequent Urination",
-      "range": {
-        "low": 20,
-        "high": 100
-      },
-      "direct_transition": "CKD2_Symptom_4"
+      "direct_transition": "CKD2_Symptom_4",
+      "exact": {
+        "quantity": 60
+      }
     },
     "CKD2_Symptom_4": {
       "type": "Symptom",
       "symptom": "Thirst",
-      "range": {
-        "low": 20,
-        "high": 100
-      },
-      "direct_transition": "Loop_back_to_Start"
+      "direct_transition": "Loop_back_to_Start",
+      "exact": {
+        "quantity": 60
+      }
     },
     "CKD1_Symptom_2": {
       "type": "Symptom",
       "symptom": "Fatigue",
-      "range": {
-        "low": 1,
-        "high": 100
-      },
-      "direct_transition": "CKD1_Symptom_3"
+      "direct_transition": "CKD1_Symptom_3",
+      "exact": {
+        "quantity": 50
+      }
     },
     "CKD1_Symptom_3": {
       "type": "Symptom",
       "symptom": "Frequent Urination",
-      "range": {
-        "low": 1,
-        "high": 100
-      },
-      "direct_transition": "CKD1_Symptom_4"
+      "direct_transition": "CKD1_Symptom_4",
+      "exact": {
+        "quantity": 50
+      }
     },
     "CKD1_Symptom_4": {
       "type": "Symptom",
       "symptom": "Thirst",
-      "range": {
-        "low": 1,
-        "high": 100
-      },
-      "direct_transition": "Loop_back_to_Start"
+      "direct_transition": "Loop_back_to_Start",
+      "exact": {
+        "quantity": 50
+      }
     },
     "CKD3_Symptom_1": {
       "type": "Symptom",
       "symptom": "Hunger",
-      "range": {
-        "low": 40,
-        "high": 100
-      },
-      "direct_transition": "CKD3_Symptom_2"
+      "direct_transition": "CKD3_Symptom_2",
+      "exact": {
+        "quantity": 70
+      }
     },
     "CKD3_Symptom_2": {
       "type": "Symptom",
       "symptom": "Fatigue",
-      "range": {
-        "low": 40,
-        "high": 100
-      },
-      "direct_transition": "CKD3_Symptom_3"
+      "direct_transition": "CKD3_Symptom_3",
+      "exact": {
+        "quantity": 70
+      }
     },
     "CKD3_Symptom_3": {
       "type": "Symptom",
       "symptom": "Frequent Urination",
-      "range": {
-        "low": 40,
-        "high": 100
-      },
-      "direct_transition": "CKD3_Symptom_4"
+      "direct_transition": "CKD3_Symptom_4",
+      "exact": {
+        "quantity": 70
+      }
     },
     "CKD3_Symptom_4": {
       "type": "Symptom",
       "symptom": "Thirst",
-      "range": {
-        "low": 40,
-        "high": 100
-      },
-      "direct_transition": "Loop_back_to_Start"
+      "direct_transition": "Loop_back_to_Start",
+      "exact": {
+        "quantity": 70
+      }
     },
     "CKD5_Symptom_1": {
       "type": "Symptom",
       "symptom": "Hunger",
-      "range": {
-        "low": 50,
-        "high": 100
-      },
       "remarks": [
         "Without intervention, 20-40 percent of patients with type 2 diabetes/microalbuminuria, will evolve to macroalbuminuria.",
         "Shlipak, Michael. 'Clinical Evidence Handbook: Diabetic Nephropathy: Preventing Progression - American Family Physician'. www.aafp.org."
       ],
-      "direct_transition": "CKD5_Symptom_2"
+      "direct_transition": "CKD5_Symptom_2",
+      "exact": {
+        "quantity": 75
+      }
     },
     "CKD5_Symptom_2": {
       "type": "Symptom",
       "symptom": "Fatigue",
-      "range": {
-        "low": 50,
-        "high": 100
-      },
-      "direct_transition": "CKD5_Symptom_3"
+      "direct_transition": "CKD5_Symptom_3",
+      "exact": {
+        "quantity": 75
+      }
     },
     "CKD5_Symptom_3": {
       "type": "Symptom",
       "symptom": "Frequent Urination",
-      "range": {
-        "low": 50,
-        "high": 100
-      },
-      "direct_transition": "CKD5_Symptom_4"
+      "direct_transition": "CKD5_Symptom_4",
+      "exact": {
+        "quantity": 75
+      }
     },
     "CKD5_Symptom_4": {
       "type": "Symptom",
       "symptom": "Thirst",
-      "range": {
-        "low": 50,
-        "high": 100
-      },
-      "direct_transition": "Loop_back_to_Start"
+      "direct_transition": "Loop_back_to_Start",
+      "exact": {
+        "quantity": 75
+      }
     },
     "CKD4_Symptom_1": {
       "type": "Symptom",
       "symptom": "Hunger",
       "cause": "",
       "direct_transition": "CKD4_Symptom_2",
-      "range": {
-        "low": 45,
-        "high": 2
+      "exact": {
+        "quantity": 72
       }
     },
     "CKD4_Symptom_2": {
@@ -427,9 +412,8 @@
       "symptom": "Fatigue",
       "cause": "",
       "direct_transition": "CKD4_Symptom_3",
-      "range": {
-        "low": 45,
-        "high": 100
+      "exact": {
+        "quantity": 72
       }
     },
     "CKD4_Symptom_3": {
@@ -437,9 +421,8 @@
       "symptom": "Frequent Urination",
       "cause": "",
       "direct_transition": "CKD4_Symptom_4",
-      "range": {
-        "low": 45,
-        "high": 100
+      "exact": {
+        "quantity": 72
       }
     },
     "CKD4_Symptom_4": {
@@ -447,9 +430,8 @@
       "symptom": "Thirst",
       "cause": "",
       "direct_transition": "Loop_back_to_Start",
-      "range": {
-        "low": 45,
-        "high": 100
+      "exact": {
+        "quantity": 72
       }
     },
     "Renal Dysplasia": {

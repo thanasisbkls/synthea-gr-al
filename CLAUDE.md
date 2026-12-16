@@ -39,7 +39,7 @@ docker compose stop jdk
   - `export/ExtraFields` (father's name, dosage and the cover column, behind `exporter.extra_fields`);
   - `modules/Covers`, with small hooks in `Generator` (begin and end of a cover exam in each step), `State` (skips tests in a cover exam, keeps modules that need tests out) and `HealthRecord` (cover fields, `currentEncounter`);
   - `world/geography/Location`: `generate.geography.perturbation`;
-  - `modules/`: `LifecycleModule`, `EncounterModule` (wellness intervals, symptom thresholds, `symptom_visit_min_days`), `CardiovascularDiseaseModule`, `Immunizations`, `BloodPressureValueGenerator` (`min_pulse_pressure`), `WorkingHours` (routine visits on working days and hours, hook in `Generator`);
+  - `modules/`: `LifecycleModule`, `EncounterModule` (wellness intervals, symptom thresholds, `symptom_total_after_visit`, `symptom_visit_min_days`), `CardiovascularDiseaseModule`, `Immunizations`, `BloodPressureValueGenerator` (`min_pulse_pressure`), `WorkingHours` (routine visits on working days and hours, hook in `Generator`);
   - `modules/covid/`;
   - `helpers/Telemedicine`.
 

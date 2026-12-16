@@ -24,7 +24,7 @@ import org.mitre.synthea.world.geography.Location;
 public class EncounterSettingsTest {
   private static final String[] PROPERTIES = {
       "symptom_threshold.pcp", "symptom_threshold.urgent_care", "symptom_threshold.emergency",
-      "symptom_visit_min_days",
+      "symptom_visit_min_days", "symptom_total_after_visit",
       "wellness.interval_months.age_0_1_months", "wellness.interval_months.age_2_5_months",
       "wellness.interval_months.age_6_17_months",
       "wellness.interval_months.age_18_months_to_3_years",
@@ -240,5 +240,39 @@ public class EncounterSettingsTest {
     assertFalse(secondSymptomVisit(new EncounterModule(), 7));
     assertFalse(secondSymptomVisit(new EncounterModule(), 59));
     assertTrue(secondSymptomVisit(new EncounterModule(), 61));
+  }
+
+  /** Four symptoms of one disease, a visit, and the same symptoms a week later; true if a visit. */
+  private static boolean visitForTheNextSymptom(EncounterModule module) {
+    Person person = new Person(3L);
+    person.attributes.put(Person.INCOME, 100000);
+    person.attributes.put(Person.BIRTHDATE, TestHelper.timestamp(1970, 1, 1, 0, 0, 0));
+    Location location = new Location(Config.get("test_state.default", "Massachusetts"), null);
+    location.assignPoint(person, location.randomCityName(person));
+    long start = TestHelper.timestamp(2020, 6, 1, 8, 0, 0);
+    person.coverage.setPlanToNoInsurance(TestHelper.timestamp(1970, 1, 1, 0, 0, 0));
+    person.coverage.setPlanToNoInsurance(start + Utilities.convertTime("years", 1));
+    module.process(person, start);
+    module.endEncounterModuleEncounters(person, start + Utilities.convertTime("hours", 1));
+    long first = start + Utilities.convertTime("days", 1);
+    for (String type : new String[] {"A", "B", "C", "D"}) {
+      person.setSymptom("Test", "Test", type, first, 150, false);
+    }
+    module.process(person, first);
+    module.endEncounterModuleEncounters(person, first + Utilities.convertTime("hours", 1));
+    int before = person.record.encounters.size();
+    module.process(person, first + Utilities.convertTime("days", 7));
+    return person.record.encounters.size() > before;
+  }
+
+  @Test
+  public void nextWeekBringsAVisitForTheNextSymptomByDefault() {
+    assertTrue(visitForTheNextSymptom(new EncounterModule()));
+  }
+
+  @Test
+  public void noVisitForTheNextSymptomWithTheTotalAfterTheVisit() {
+    set("symptom_total_after_visit", 1);
+    assertFalse(visitForTheNextSymptom(new EncounterModule()));
   }
 }

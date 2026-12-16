@@ -3,7 +3,7 @@
   "remarks": [
     "Replaces src/main/resources/modules/prescribing_opioids_for_chronic_pain_and_treatment_of_oud.json. Load it with -d config/common/modules.",
     "The original models United States prescribing of opioids for chronic pain (CDC guideline) and the treatment of opioid use disorder (ASAM). About 28% of adults get a chronic pain condition, a share of them an opioid, which feeds the addiction, overdose and treatment branches. In a Greek run of 2,000 patients it caused 56% of all opioid prescriptions (78% with the addiction module), 5.6% of patients had an overdose and 5.5% a dependent drug abuse disorder, against 0.03% of deaths from drug dependence and 0.2% from accidental poisoning in Greece (Eurostat 2022) and 0.8 to 1.1 high-risk opioid users per 1,000 aged 15 to 64 (EUDA 2025).",
-    "This copy keeps the chronic pain conditions, the visits, the questionnaires, the care plans, the therapy and the non-opioid drugs as they are. Every transition that led to an opioid prescription goes to the non-opioid drug of the same step, and the urine tests are all negative (the original had 3.9 to 9.3% aberrant positives, which led to an opioid use disorder), so no opioid is prescribed here, nobody becomes addicted and the treatment branches are never reached. The original remarks follow.",
+    "This copy keeps the chronic pain conditions, the visits, the questionnaires, the care plans, the therapy and the non-opioid drugs as they are. Every transition that led to an opioid prescription goes to the non-opioid drug of the same step, and the urine tests are all negative (the original had 3.9 to 9.3% aberrant positives, which led to an opioid use disorder), so no opioid is prescribed here, nobody becomes addicted and the treatment branches are never reached. The four non-opioid prescriptions (ibuprofen and acetaminophen, Rx_Ibuprofen_1 and 2, Rx_Acetaminophen_1 and 2) have the reason Chronic_Pain_Reason, as the visits do (upstream they have none, so a renewal at a wellness visit showed a drug without a reason). The original remarks follow.",
     "Module Title: Prescribing Opioids for Chronic Pain and Treatment of Opioid Use Disorder",
     "",
     "Version Number: 1.0",
@@ -207,6 +207,7 @@
       "chronic": true
     },
     "Rx_Ibuprofen_1": {
+      "reason": "Chronic_Pain_Reason",
       "type": "MedicationOrder",
       "codes": [
         {
@@ -241,6 +242,7 @@
       "assign_to_attribute": "nonopioid_Rx_1"
     },
     "Rx_Acetaminophen_1": {
+      "reason": "Chronic_Pain_Reason",
       "type": "MedicationOrder",
       "codes": [
         {
@@ -697,6 +699,7 @@
       "assign_to_attribute": "on_opioid_or_nonopioid"
     },
     "Rx_Acetaminophen_2": {
+      "reason": "Chronic_Pain_Reason",
       "type": "MedicationOrder",
       "codes": [
         {
@@ -730,6 +733,7 @@
       "chronic": true
     },
     "Rx_Ibuprofen_2": {
+      "reason": "Chronic_Pain_Reason",
       "type": "MedicationOrder",
       "codes": [
         {

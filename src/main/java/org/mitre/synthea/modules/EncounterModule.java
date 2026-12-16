@@ -108,6 +108,12 @@ public final class EncounterModule extends Module {
   private final long symptomVisitMinMillis = TimeUnit.DAYS.toMillis(
       setting("symptom_visit_min_days", 0));
 
+  // generate.encounters.symptom_total_after_visit: 1 remembers the symptom total after the
+  // visit has addressed the largest symptom, 0 (the default) the total before it. With 0 the
+  // addressed symptom lowers the total, so the person goes to a visit again the next week for
+  // the next symptom, one visit for each symptom of a disease.
+  private final boolean symptomTotalAfterVisit = setting("symptom_total_after_visit", 0) > 0;
+
   // Wellness visit intervals: generate.encounters.wellness.interval_months.* for the first
   // 3 years (up to the age in months), interval_years.* from 4 years (a very large number of
   // years, for example 200, effectively switches wellness visits off for that age group), and the
@@ -176,6 +182,7 @@ public final class EncounterModule extends Module {
           && symptomVisitAllowed(person, time)) {
         person.attributes.put(LAST_VISIT_SYMPTOM_TOTAL, person.symptomTotal());
         person.addressLargestSymptom();
+        rememberSymptomTotal(person);
         encounter = createEncounter(person, time, EncounterType.EMERGENCY,
             ClinicianSpecialty.GENERAL_PRACTICE, ENCOUNTER_EMERGENCY, name);
         encounter.name = "Encounter Module Symptom Driven";
@@ -190,6 +197,7 @@ public final class EncounterModule extends Module {
           && symptomVisitAllowed(person, time)) {
         person.attributes.put(LAST_VISIT_SYMPTOM_TOTAL, person.symptomTotal());
         person.addressLargestSymptom();
+        rememberSymptomTotal(person);
         encounter = createEncounter(person, time, EncounterType.URGENTCARE,
             ClinicianSpecialty.GENERAL_PRACTICE, ENCOUNTER_URGENTCARE, name);
         encounter.name = "Encounter Module Symptom Driven";
@@ -204,6 +212,7 @@ public final class EncounterModule extends Module {
           && symptomVisitAllowed(person, time)) {
         person.attributes.put(LAST_VISIT_SYMPTOM_TOTAL, person.symptomTotal());
         person.addressLargestSymptom();
+        rememberSymptomTotal(person);
         encounter = createEncounter(person, time, EncounterType.OUTPATIENT,
             ClinicianSpecialty.GENERAL_PRACTICE, ENCOUNTER_CHECKUP, name);
         encounter.name = "Encounter Module Symptom Driven";
@@ -218,6 +227,12 @@ public final class EncounterModule extends Module {
 
     // java modules will never "finish"
     return false;
+  }
+
+  private void rememberSymptomTotal(Person person) {
+    if (symptomTotalAfterVisit) {
+      person.attributes.put(LAST_VISIT_SYMPTOM_TOTAL, person.symptomTotal());
+    }
   }
 
   /**

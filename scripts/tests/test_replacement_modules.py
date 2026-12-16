@@ -26,6 +26,7 @@ LUNG_RISK = "lung_cancer/lung_cancer_probabilities.json"
 LEUKAEMIA = "trigger_bone_marrow_transplant.json"
 AML = "acute_myeloid_leukemia.json"
 OSTEOARTHRITIS = "osteoarthritis.json"
+RETINOPATHY = "metabolic_syndrome/diabetic_retinopathy_progression.json"
 EPILEPSY = "epilepsy.json"
 INJURIES = "injuries.json"
 COPD = "copd.json"
@@ -37,10 +38,11 @@ DENTAL = "dental_and_oral_examination.json"
 WELLNESS = "wellness_encounters.json"
 DEPRESSION = "veteran_mdd.json"
 REPRODUCTION = "female_reproduction.json"
-EXPECTED = EMPTY + [OPIOID_ADDICTION, OPIOID_CHRONIC, OSTEOARTHRITIS, EPILEPSY,
+PREGNANCY = "pregnancy.json"
+EXPECTED = EMPTY + [DIABETES, RETINOPATHY, OPIOID_ADDICTION, OPIOID_CHRONIC, OSTEOARTHRITIS, EPILEPSY,
                     INJURIES, COPD, LUNG_CANCER, KIDNEY, DIALYSIS,
                     HEART_FAILURE, DENTAL, WELLNESS, DEPRESSION,
-                    REPRODUCTION]
+                    REPRODUCTION, PREGNANCY]
 # states of the chronic pain module that start an opioid prescription or an aberrant urine test
 OPIOID_ENTRIES = {"Enter_IR/SA_Opioid_Directed_Use_1", "Enter_IR/SA_Opioid_Directed_Use_2",
                   "Enter_ER/LA_Opioid_Directed_Use", "Urine_Drug_Testing_Aberrant_Positive_1",
@@ -73,6 +75,24 @@ def without(module, *keys):
     copy.pop("remarks", None)
     for key in keys:
         copy["states"].pop(key)
+    return copy
+
+
+# the step of each progression loop and the states a stay at the same stage leaves out
+STEPS = {DIABETES: "Neuropathy_Progression", KIDNEY: "Nephropathy_Progression",
+         RETINOPATHY: "Retinopathy_Progression"}
+
+
+def with_ranges(module, original, step=None):
+    """The module with each fixed Symptom value turned back into the upstream range, and the
+    transitions of the progression step (if given) as upstream has them."""
+    copy = json.loads(json.dumps(module))
+    for name, state in copy["states"].items():
+        if state["type"] == "Symptom":
+            state.pop("exact")
+            state["range"] = original["states"][name]["range"]
+    if step:
+        copy["states"][step] = original["states"][step]
     return copy
 
 
@@ -175,9 +195,80 @@ class ReplacementModulesTest(unittest.TestCase):
         self.assertEqual(OPIOID_ENTRIES, original_targets & OPIOID_ENTRIES)
         self.assertTrue(copy.get("remarks"))
 
+    def test_the_non_opioid_prescriptions_of_chronic_pain_have_a_reason(self):
+        original = load(os.path.join(BUILT_IN, OPIOID_CHRONIC))["states"]
+        copy = load(os.path.join(REPLACEMENTS, OPIOID_CHRONIC))["states"]
+        names = ["Rx_Ibuprofen_1", "Rx_Acetaminophen_1", "Rx_Ibuprofen_2", "Rx_Acetaminophen_2"]
+        for name in names:
+            self.assertNotIn("reason", original[name])
+            self.assertEqual("Chronic_Pain_Reason", copy[name]["reason"])
+            self.assertEqual("ConditionOnset", copy["Chronic_Pain_Reason"]["type"])
+            without_reason = {k: v for k, v in copy[name].items() if k != "reason"}
+            self.assertEqual(original[name], without_reason)
+
+    def test_the_pregnancy_copy_only_adds_vitals_to_the_visits(self):
+        original = load(os.path.join(BUILT_IN, PREGNANCY))
+        copy = load(os.path.join(REPLACEMENTS, PREGNANCY))
+        added = sorted(set(copy["states"]) - set(original["states"]))
+        self.assertEqual(13, len(added))
+        keys = ("direct_transition", "distributed_transition", "conditional_transition",
+                "complex_transition", "lookup_table_transition")
+        restored = json.loads(json.dumps(copy))
+        for name in added:
+            vitals = restored["states"].pop(name)
+            self.assertEqual("CallSubmodule", vitals["type"])
+            self.assertEqual("encounter/vitals", vitals["submodule"])
+            visit = restored["states"][name[:-len("_Vitals")]]
+            self.assertEqual("Encounter", visit["type"])
+            self.assertEqual(name, visit.pop("direct_transition"))
+            for key in keys:
+                if key in vitals:
+                    visit[key] = vitals[key]
+        self.assertEqual(without(original), without(restored))
+        self.assertTrue(copy.get("remarks"))
+
+    def test_the_symptoms_of_the_progression_loops_have_a_fixed_value(self):
+        # a Symptom state that is drawn again at every pass changes the symptom total and
+        # EncounterModule sends the person to a visit each time
+        for folder, name in ((REPLACEMENTS, DIABETES), (ALBANIA, DIABETES), (REPLACEMENTS, KIDNEY),
+                             (REPLACEMENTS, RETINOPATHY)):
+            original = load(os.path.join(BUILT_IN, name))
+            copy = load(os.path.join(folder, name))
+            symptoms = [k for k, s in original["states"].items() if s["type"] == "Symptom"]
+            self.assertTrue(symptoms)
+            for key in symptoms:
+                state = copy["states"][key]
+                self.assertNotIn("range", state, key)
+                self.assertNotIn("distribution", state, key)
+                self.assertGreater(state["exact"]["quantity"], 0)
+                self.assertLessEqual(state["exact"]["quantity"], 100)
+            for state in original["states"].values():
+                if state["type"] == "Symptom":
+                    self.assertTrue("range" in state or "distribution" in state)
+
+    def test_a_stay_at_the_same_stage_does_not_set_the_stage_and_its_symptoms_again(self):
+        # upstream goes through the states that set the stage and its symptoms every month, so
+        # the symptoms are new each time and the person goes to a visit each time
+        for folder, name in ((REPLACEMENTS, DIABETES), (ALBANIA, DIABETES), (REPLACEMENTS, KIDNEY),
+                             (REPLACEMENTS, RETINOPATHY)):
+            original = load(os.path.join(BUILT_IN, name))["states"][STEPS[name]]
+            copy = load(os.path.join(folder, name))["states"][STEPS[name]]
+            moved = 0
+            for old, new in zip(original["complex_transition"], copy["complex_transition"]):
+                self.assertEqual(old.get("condition"), new.get("condition"))
+                old_t = [d["transition"] for d in old.get("distributions", [])] or [old["transition"]]
+                new_t = [d["transition"] for d in new.get("distributions", [])] or [new["transition"]]
+                self.assertEqual(len(old_t), len(new_t))
+                for before, after in zip(old_t, new_t):
+                    if before != after:
+                        moved += 1
+                        self.assertTrue(before.startswith("Set_"), before)
+                        self.assertFalse(after.startswith("Set_"), after)
+            self.assertEqual(4 if name != DIABETES else 3, moved, name)
+
     def test_the_albanian_diabetes_copy_only_changes_the_white_branch_shares(self):
         original = load(os.path.join(BUILT_IN, DIABETES))
-        copy = load(os.path.join(ALBANIA, DIABETES))
+        copy = with_ranges(load(os.path.join(ALBANIA, DIABETES)), original, STEPS[DIABETES])
         # the rest of the module is the upstream one; the White branch is compared below
         for module in (original, copy):
             white_branch(module).clear()
@@ -530,7 +621,7 @@ class ReplacementModulesTest(unittest.TestCase):
         copy = load(os.path.join(REPLACEMENTS, KIDNEY))
         step = "Nephropathy_Progression"
         self.assertEqual(sorted(original["states"]), sorted(copy["states"]))
-        self.assertEqual(without(original, step), without(copy, step))
+        self.assertEqual(without(original, step), without(with_ranges(copy, original), step))
         self.assertTrue(copy.get("remarks"))
         before = original["states"][step]["complex_transition"]
         after = copy["states"][step]["complex_transition"]
@@ -541,6 +632,9 @@ class ReplacementModulesTest(unittest.TestCase):
             self.assertEqual(old.get("transition"), new.get("transition"))
             old_d = {d["transition"]: d["distribution"] for d in old.get("distributions", [])}
             new_d = {d["transition"]: d["distribution"] for d in new.get("distributions", [])}
+            # a stay at the same stage goes to the end of the loop (checked in another test)
+            for key in set(old_d) - set(new_d):
+                new_d[key] = new_d.pop("Loop_back_to_Start")
             self.assertEqual(set(old_d), set(new_d))
             self.assertAlmostEqual(1.0, sum(new_d.values()) or 1.0, places=6)
             if old_d != new_d:

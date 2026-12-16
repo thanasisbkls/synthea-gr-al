@@ -2,6 +2,8 @@
   "name": "Metabolic Syndrome Disease Progression",
   "remarks": [
     "Replaces src/main/resources/modules/metabolic_syndrome_disease.json for Albania. Load it with -d config/al/modules after -d config/common/modules.",
+    "Every Symptom state has a fixed value, the middle of the upstream range, instead of a new random draw. The progression loops of this module run every month and draw the symptom again each time, so the symptom total of the person changed all the time and EncounterModule sent them to urgent care or the family doctor over and over with a full check-up. A stage of a chronic disease has a steady symptom burden, so the value changes only when the stage changes.",
+    "The step of a stage that stays the same no longer goes back through the state that sets the stage and its symptoms (a stay goes straight to the loop's end or to the chance states that follow), so the symptoms are set when the stage changes and not again every month. Upstream set them again every month, which marked them as new and sent the person to a visit each time.",
     "Only the White, non-veteran branch of Non_Veteran_Diabetes_Prevalence differs (every patient takes it): the chance of eventually getting diabetes is 0.385 instead of 0.25, and No_Diabetes is 0.165 instead of 0.30, so prediabetes stays at 0.45.",
     "Reason: WHO gives Albania an age-standardised type 2 diabetes prevalence of 10.8% in adults, against 7.2% for Greece, which the upstream share gives. The value was fitted in 3,000-patient runs, see LOCALIZATION_LOG.md."
   ],
@@ -192,7 +194,7 @@
           "distributions": [
             {
               "distribution": 0.997,
-              "transition": "Set_Mild_Nerve_Damage"
+              "transition": "Loop_back_to_Start"
             },
             {
               "distribution": 0.003,
@@ -214,7 +216,7 @@
           "distributions": [
             {
               "distribution": 0.997,
-              "transition": "Set_Moderate_Nerve_Damage"
+              "transition": "Loop_back_to_Start"
             },
             {
               "distribution": 0.003,
@@ -229,7 +231,7 @@
             "operator": "==",
             "value": 3
           },
-          "transition": "Set_Severe_Nerve_Damage"
+          "transition": "Loop_back_to_Start"
         }
       ]
     },
@@ -248,11 +250,10 @@
     "Mild_Nerve_Damage_Symptom": {
       "type": "Symptom",
       "symptom": "Tingling in Hands and Feet",
-      "range": {
-        "low": 1,
-        "high": 80
-      },
-      "direct_transition": "Loop_back_to_Start"
+      "direct_transition": "Loop_back_to_Start",
+      "exact": {
+        "quantity": 40
+      }
     },
     "Set_Moderate_Nerve_Damage": {
       "type": "SetAttribute",
@@ -263,11 +264,10 @@
     "Moderate_Nerve_Damage_Symptom": {
       "type": "Symptom",
       "symptom": "Tingling in Hands and Feet",
-      "range": {
-        "low": 20,
-        "high": 100
-      },
-      "direct_transition": "Loop_back_to_Start"
+      "direct_transition": "Loop_back_to_Start",
+      "exact": {
+        "quantity": 60
+      }
     },
     "Set_Severe_Nerve_Damage": {
       "type": "SetAttribute",
@@ -278,11 +278,10 @@
     "Severe_Nerve_Damage_Symptom": {
       "type": "Symptom",
       "symptom": "Tingling in Hands and Feet",
-      "range": {
-        "low": 50,
-        "high": 100
-      },
-      "direct_transition": "Loop_back_to_Start"
+      "direct_transition": "Loop_back_to_Start",
+      "exact": {
+        "quantity": 75
+      }
     },
     "Loop_back_to_Start": {
       "type": "Simple",
