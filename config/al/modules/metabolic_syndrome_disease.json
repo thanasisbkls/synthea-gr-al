@@ -3,6 +3,7 @@
   "remarks": [
     "Replaces src/main/resources/modules/metabolic_syndrome_disease.json for Albania. Load it with -d config/al/modules after -d config/common/modules.",
     "Every Symptom state has a fixed value, the middle of the upstream range, instead of a new random draw. The progression loops of this module run every month and draw the symptom again each time, so the symptom total of the person changed all the time and EncounterModule sent them to urgent care or the family doctor over and over with a full check-up. A stage of a chronic disease has a steady symptom burden, so the value changes only when the stage changes.",
+    "Prediabetes is fitted to the Greek national health examination survey (12.4% of adults). Upstream gave 45% of people a prediabetes flag that never ended, and a person who would get diabetes was flagged with a 5% chance every year from age 18 until the onset around 55. Here the share that gets prediabetes without diabetes is 0.095 (No_Diabetes takes the rest in every branch), and a person who will get diabetes is flagged only in the last 7 years before the onset. The 7 years are an assumption (reported progression from prediabetes to diabetes is 5 to 10% a year). The Albanian copy has the same values because no Albanian figure was found.",
     "The step of a stage that stays the same no longer goes back through the state that sets the stage and its symptoms (a stay goes straight to the loop's end or to the chance states that follow), so the symptoms are set when the stage changes and not again every month. Upstream set them again every month, which marked them as new and sent the person to a visit each time.",
     "Only the White, non-veteran branch of Non_Veteran_Diabetes_Prevalence differs (every patient takes it): the chance of eventually getting diabetes is 0.385 instead of 0.25, and No_Diabetes is 0.165 instead of 0.30, so prediabetes stays at 0.45.",
     "Reason: WHO gives Albania an age-standardised type 2 diabetes prevalence of 10.8% in adults, against 7.2% for Greece, which the upstream share gives. The value was fitted in 3,000-patient runs, see LOCALIZATION_LOG.md."
@@ -317,14 +318,14 @@
               ]
             },
             {
-              "distribution": 0.45,
+              "distribution": 0.095,
               "transition": "Eventual_Prediabetes",
               "remarks": [
                 "0.38 * 1.2"
               ]
             },
             {
-              "distribution": 0.165,
+              "distribution": 0.52,
               "transition": "No_Diabetes"
             }
           ]
@@ -343,14 +344,14 @@
               ]
             },
             {
-              "distribution": 0.45,
+              "distribution": 0.095,
               "transition": "Eventual_Prediabetes",
               "remarks": [
                 "0.38 * 1.2"
               ]
             },
             {
-              "distribution": 0.3,
+              "distribution": 0.655,
               "transition": "No_Diabetes"
             }
           ]
@@ -369,14 +370,14 @@
               ]
             },
             {
-              "distribution": 0.45,
+              "distribution": 0.095,
               "transition": "Eventual_Prediabetes",
               "remarks": [
                 "0.38 * 1.2"
               ]
             },
             {
-              "distribution": 0.3,
+              "distribution": 0.655,
               "transition": "No_Diabetes"
             }
           ]
@@ -395,14 +396,14 @@
               ]
             },
             {
-              "distribution": 0.45,
+              "distribution": 0.095,
               "transition": "Eventual_Prediabetes",
               "remarks": [
                 "0.38 * 1.2"
               ]
             },
             {
-              "distribution": 0.3,
+              "distribution": 0.655,
               "transition": "No_Diabetes"
             }
           ]
@@ -421,14 +422,14 @@
               ]
             },
             {
-              "distribution": 0.36,
+              "distribution": 0.095,
               "transition": "Eventual_Prediabetes",
               "remarks": [
                 "0.30 * 1.2"
               ]
             },
             {
-              "distribution": 0.39,
+              "distribution": 0.655,
               "transition": "No_Diabetes"
             }
           ]
@@ -446,14 +447,14 @@
               ]
             },
             {
-              "distribution": 0.45,
+              "distribution": 0.095,
               "transition": "Eventual_Prediabetes",
               "remarks": [
                 "0.38 * 1.2"
               ]
             },
             {
-              "distribution": 0.3,
+              "distribution": 0.655,
               "transition": "No_Diabetes"
             }
           ]
@@ -487,14 +488,18 @@
       "type": "Counter",
       "attribute": "time_until_diabetes_onset",
       "action": "decrement",
-      "distributed_transition": [
+      "conditional_transition": [
         {
           "transition": "Onset_Prediabetes_2",
-          "distribution": 0.05
+          "condition": {
+            "condition_type": "Attribute",
+            "attribute": "time_until_diabetes_onset",
+            "operator": "<=",
+            "value": 7
+          }
         },
         {
-          "transition": "Delay_Another_Year",
-          "distribution": 0.95
+          "transition": "Delay_Another_Year"
         }
       ]
     },

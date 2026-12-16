@@ -27,6 +27,7 @@ LEUKAEMIA = "trigger_bone_marrow_transplant.json"
 AML = "acute_myeloid_leukemia.json"
 OSTEOARTHRITIS = "osteoarthritis.json"
 RETINOPATHY = "metabolic_syndrome/diabetic_retinopathy_progression.json"
+DIABETES_CARE = "metabolic_syndrome_care.json"
 EPILEPSY = "epilepsy.json"
 INJURIES = "injuries.json"
 COPD = "copd.json"
@@ -39,7 +40,7 @@ WELLNESS = "wellness_encounters.json"
 DEPRESSION = "veteran_mdd.json"
 REPRODUCTION = "female_reproduction.json"
 PREGNANCY = "pregnancy.json"
-EXPECTED = EMPTY + [DIABETES, RETINOPATHY, OPIOID_ADDICTION, OPIOID_CHRONIC, OSTEOARTHRITIS, EPILEPSY,
+EXPECTED = EMPTY + [DIABETES, RETINOPATHY, DIABETES_CARE, OPIOID_ADDICTION, OPIOID_CHRONIC, OSTEOARTHRITIS, EPILEPSY,
                     INJURIES, COPD, LUNG_CANCER, KIDNEY, DIALYSIS,
                     HEART_FAILURE, DENTAL, WELLNESS, DEPRESSION,
                     REPRODUCTION, PREGNANCY]
@@ -93,6 +94,9 @@ def with_ranges(module, original, step=None):
             state["range"] = original["states"][name]["range"]
     if step:
         copy["states"][step] = original["states"][step]
+        copy["states"].pop("unused", None)
+        if "Countdown to Diabetes" in copy["states"]:
+            copy["states"]["Countdown to Diabetes"] = original["states"]["Countdown to Diabetes"]
     return copy
 
 
@@ -266,12 +270,42 @@ class ReplacementModulesTest(unittest.TestCase):
                         self.assertFalse(after.startswith("Set_"), after)
             self.assertEqual(4 if name != DIABETES else 3, moved, name)
 
+    def test_the_diabetes_care_copy_only_ends_prediabetes_at_the_diagnosis(self):
+        original = load(os.path.join(BUILT_IN, DIABETES_CARE))
+        copy = load(os.path.join(REPLACEMENTS, DIABETES_CARE))
+        added = sorted(set(copy["states"]) - set(original["states"]))
+        self.assertEqual(["End_Prediabetes"], added)
+        end = copy["states"]["End_Prediabetes"]
+        self.assertEqual("ConditionEnd", end["type"])
+        self.assertEqual("Diagnose_Prediabetes", end["condition_onset"])
+        restored = json.loads(json.dumps(copy))
+        restored["states"].pop("End_Prediabetes")
+        self.assertEqual("End_Prediabetes", restored["states"]["Diagnose_Diabetes"]["direct_transition"])
+        restored["states"]["Diagnose_Diabetes"]["direct_transition"] = end["direct_transition"]
+        self.assertEqual(without(original), without(restored))
+        self.assertTrue(copy.get("remarks"))
+
+    def test_prediabetes_is_fitted_and_starts_shortly_before_diabetes(self):
+        # the shares leave the diabetes share as upstream, 0.095 get prediabetes alone
+        for folder in (REPLACEMENTS, ALBANIA):
+            copy = load(os.path.join(folder, DIABETES))["states"]
+            for row in copy["Non_Veteran_Diabetes_Prevalence"]["complex_transition"]:
+                shares = {d["transition"]: d["distribution"] for d in row["distributions"]}
+                self.assertEqual(0.095, shares["Eventual_Prediabetes"])
+                self.assertAlmostEqual(1.0, sum(shares.values()), places=6)
+            countdown = copy["Countdown to Diabetes"]
+            self.assertNotIn("distributed_transition", countdown)
+            first = countdown["conditional_transition"][0]
+            self.assertEqual("Onset_Prediabetes_2", first["transition"])
+            self.assertEqual(7, first["condition"]["value"])
+
     def test_the_albanian_diabetes_copy_only_changes_the_white_branch_shares(self):
         original = load(os.path.join(BUILT_IN, DIABETES))
         copy = with_ranges(load(os.path.join(ALBANIA, DIABETES)), original, STEPS[DIABETES])
-        # the rest of the module is the upstream one; the White branch is compared below
+        # the rest of the module is the upstream one; the shares are compared in other tests
         for module in (original, copy):
-            white_branch(module).clear()
+            for row in module["states"]["Non_Veteran_Diabetes_Prevalence"]["complex_transition"]:
+                row["distributions"].clear()
         self.assertEqual(without(original), without(copy))
         self.assertTrue(copy.get("remarks"))
         # upstream still has the shares we replaced, so a change there is noticed
@@ -280,10 +314,10 @@ class ReplacementModulesTest(unittest.TestCase):
         self.assertEqual({"Eventual_Diabetes": 0.25, "Eventual_Prediabetes": 0.45,
                           "No_Diabetes": 0.3}, upstream)
 
-    def test_the_albanian_diabetes_shares_keep_prediabetes_and_sum_to_one(self):
+    def test_the_albanian_diabetes_shares_sum_to_one_with_the_fitted_prediabetes(self):
         shares = {d["transition"]: d["distribution"]
                   for d in white_branch(load(os.path.join(ALBANIA, DIABETES)))}
-        self.assertEqual(0.45, shares["Eventual_Prediabetes"])
+        self.assertEqual(0.095, shares["Eventual_Prediabetes"])
         self.assertGreater(shares["Eventual_Diabetes"], 0.25)
         self.assertAlmostEqual(1.0, sum(shares.values()), places=6)
 
