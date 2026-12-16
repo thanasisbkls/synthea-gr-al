@@ -356,6 +356,7 @@ APPENDIX_PROPS = [
     ["generate.covers.hospital_procedures_file", "empty: none held", "common", "Covers, State"],
     ["generate.encounters.symptom_visit_min_days", "0 (no limit)", "common (0, not used)", "EncounterModule"],
     ["generate.encounters.symptom_total_after_visit", "0", "common (1)", "EncounterModule"],
+    ["exporter.csv.include_quality_of_life_observations", "true", "common (false)", "CSVExporter (upstream property)"],
     ["generate.working_hours.enabled", "false", "common (true)", "WorkingHours"],
     ["generate.working_hours.open_hour, .close_hour", "8, 17", "common", "WorkingHours"],
     ["generate.working_hours.timezone", "UTC", "gr, al", "WorkingHours"],

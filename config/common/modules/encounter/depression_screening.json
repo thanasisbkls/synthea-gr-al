@@ -1,0 +1,17 @@
+{
+  "name": "depression screening",
+  "remarks": [
+    "Replaces src/main/resources/modules/encounter/depression_screening.json with a module that does nothing. Load it with -d config/common/modules.",
+    "The original runs a PHQ-2 and PHQ-9 screening at wellness encounters of everyone aged 12 and over (80% of the wellness visits through the wellness copy, 25% of all procedures in a 400-person sample, with a PHQ-2 observation and a diagnostic report each time) as in the United States screening guidance. No routine depression screening was found for primary care in Greece or Albania, and nothing else reads its attributes (the depression module has its own PHQ-9)."
+  ],
+  "states": {
+    "Initial": {
+      "type": "Initial",
+      "direct_transition": "Terminal"
+    },
+    "Terminal": {
+      "type": "Terminal"
+    }
+  },
+  "gmf_version": 2
+}

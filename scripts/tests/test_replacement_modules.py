@@ -15,7 +15,7 @@ GREECE = os.path.join(ROOT, "config", "gr", "modules")
 BUILT_IN = os.path.join(ROOT, "src", "main", "resources", "modules")
 EMPTY = ["encounter/hark_screening.json", "encounter/sdoh_hrsn.json", "homelessness.json",
          "veteran.json", "med_rec.json", "encounter/substance_use_screening.json",
-         "encounter/anxiety_screening.json"]
+         "encounter/anxiety_screening.json", "encounter/depression_screening.json"]
 OPIOID_ADDICTION = "opioid_addiction.json"
 OPIOID_CHRONIC = "prescribing_opioids_for_chronic_pain_and_treatment_of_oud.json"
 DIABETES = "metabolic_syndrome_disease.json"

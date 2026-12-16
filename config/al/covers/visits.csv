@@ -57,7 +57,7 @@ AVRr referral Module,VHD Referral Consultation,ambulatory,185347001,Encounter fo
 CABG referral Module,Cardiology Consultation Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,0,7,0,no,a procedure that takes time is inside
 CABG referral Module,Preoperative Outpatient,ambulatory,390906007,Follow-up encounter (procedure),check,23,3,0,no,a procedure that takes time is inside
 cabg_sequence Module,Cardiac Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,0,1,0,no,a procedure that takes time is inside
-hiv_care Module,Baseline Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,11,23,0,no,a procedure that takes time is inside
+hiv_care Module,Baseline Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,11,20,0,no,a procedure that takes time is inside
 hiv_care Module,Monitoring Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,2,4,0,no,a procedure that takes time is inside
 hiv_care Module,Treatment Encounter,ambulatory,185347001,Encounter for problem (procedure),problem,2,4,0,no,a procedure that takes time is inside
 hiv_diagnosis Module,Diagnosis_Encounter_Early_Years,ambulatory,185347001,Encounter for problem (procedure),problem,2,3,0,no,a procedure that takes time is inside
