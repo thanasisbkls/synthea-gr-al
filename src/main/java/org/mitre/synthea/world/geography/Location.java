@@ -4,13 +4,19 @@ import com.google.common.collect.Table;
 import com.google.gson.Gson;
 
 import java.awt.geom.Point2D;
+import java.io.IOException;
 import java.io.Serializable;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.apache.commons.lang3.ArrayUtils;
 import org.mitre.synthea.export.JSONSkip;
@@ -112,6 +118,23 @@ public class Location implements Serializable {
           populationByCity.put(d.city, pop);
         }
         populationByCityId.put(d.id, pop);
+      }
+
+      // generate.geography.oversample_* (off by default): settlements of a file are drawn
+      // oversample_factor times as often. Each person is still simulated from the demographics of
+      // their own settlement, only the share of people per settlement changes.
+      Set<String> oversampled = oversampledCities();
+      if (!oversampled.isEmpty()) {
+        double factor = Config.getAsDouble("generate.geography.oversample_factor", 1.0);
+        runningPopulation = 0;
+        for (Demographics d : sortedDemographics) {
+          long pop = d.population;
+          if (oversampled.contains(d.city)) {
+            pop = Math.round(pop * factor);
+          }
+          populationByCityId.put(d.id, pop);
+          runningPopulation += pop;
+        }
       }
 
       totalPopulation = runningPopulation;
@@ -279,6 +302,20 @@ public class Location implements Serializable {
       return fixedCity;
     }
     return demographics.get(randomCityId(random));
+  }
+
+  private static Set<String> oversampledCities() throws IOException {
+    Set<String> cities = new HashSet<>();
+    String file = Config.get("generate.geography.oversample_file", "");
+    if (file.isEmpty()) {
+      return cities;
+    }
+    String column = Config.get("generate.geography.oversample_column", "VILLAGE");
+    String text = new String(Files.readAllBytes(Paths.get(file)), StandardCharsets.UTF_8);
+    for (Map<String, String> row : SimpleCSV.parse(text)) {
+      cities.add(row.get(column));
+    }
+    return cities;
   }
 
   /**

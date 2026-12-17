@@ -956,3 +956,21 @@ Found by reading both outputs (Greece 3,310 exams, Albania 2,060). Status is upd
 - **Change:** in `config/common/modules/metabolic_syndrome_disease.json` and the Albanian copy, the share that gets prediabetes without diabetes 0.45 to 0.095 (No_Diabetes takes the rest, in every branch), and a future diabetic is flagged only in the last 7 years before the onset (the `Countdown to Diabetes` state). New copy `config/common/modules/metabolic_syndrome_care.json` with `End_Prediabetes`. Tests added. The 7 years and the 0.095 are fitted or assumed, see 3.4.
 - **Check** (1,000 people per country, `-s 2026 -cs 5 -r 20261120`): active prediabetes without diabetes in living adults 20+: Greece 11.9%, Albania 13.7%, none with both conditions. Greece: median observations per patient 980 to 857, observations per patient-year at 30 to 59 from 23.3 to 20.1, creatinine plus A1c rows per patient-year at 30 to 59 from 1.17 to 0.45. Diabetes prevalence unchanged. Outputs deleted.
 
+
+## Covers check at 500 people and referral rate (user request, 2026-12-17)
+- **Check:** full Java suite (`test checkstyleMain checkstyleTest`) and 107 Python tests pass. Runs of 500 people per country (`-s 2026 -cs 5 -r 20261120`, `output/gr500`, `output/al500`, post-processed): GR 202 cover visits (54% referred), AL 261 (50%), no laboratory or imaging at covers, wellness at covers only from 65, referrals followed by a hospital visit within 14 days in 238 of 240. Details in `COVERS_ISSUES.md`.
+- **Decision:** the referral rate stays (R1: it follows from the equipment rule). Checks and deliverables use 500 people per country, 4,000 only for calibration and statistics. `COVERS_SPEC.md` and `COVERS_ISSUES.md` brought up to date. No code or data change.
+
+## Oversampling of the cover villages (user request, 2026-12-17)
+- **Problem:** a 500-person sample (8% of Greece, 4% of Albania) had 0.13 to 0.17 people per cover, because only 35% to 39% of the population lives in cover villages.
+- **Change:** optional `generate.geography.oversample_file`, `oversample_column`, `oversample_factor` in `Location` (default off, so US and calibration behaviour is unchanged, `LocationTest.testOversample`). `config/<cc>/covers_sample.properties` draws the 15 cover villages 5 times as often.
+- **Check** (500 people, `-s 2026 -cs 5 -r 20261120`): cover visits GR 202 to 476, AL 261 to 433, people with a cover visit 104 to 239 (GR) and 125 to 216 (AL), 0.13 to 0.30 and 0.17 to 0.28 people per cover, referral share 49% and 53%, total encounters unchanged (63,891 and 65,958 against 63,770 and 65,474). Still no laboratory at covers. Checkstyle shows only the 4 upstream warnings.
+
+## Covers every two weeks, wellness waits for the next cover, cover villages at real size (user request, 2026-12-17)
+- **Problem:** a 500-person sample gave 0.15 to 0.3 patients per cover, and even the whole population only 1.8 (GR) and 3.7 (AL) with weekly covers.
+- **Change:** `scripts/covers_schedule.py` holds each route every 14 days (783 covers per country). `generate.covers.wellness_defer_days = 14` and `Covers.defersWellness` (hook in `EncounterModule`): the wellness visit of a resident aged 65 or over stays due until a step with a cover of the village. `config/<cc>/covers_sample.properties` now keeps the cover villages at their real population and thins the rest (factor 8 and 14). Tests: `CoversTest`, `test_covers_data.py`.
+- **Check** (GR `-p 2700`, AL `-p 4900`, `-s 2026 -cs 5 -r 20261120`, output in `output/gr`, `output/al`): patients per cover 3.0 (GR) and 6.0 (AL), covers with 10 or more 25 and 118, referred 59% and 61%. Without deferral the load per cover does not change with the interval.
+
+## Monthly covers and wellness age 50 (user request, 2026-12-17)
+- **Change:** `INTERVAL_DAYS = 28` in `scripts/covers_schedule.py` (396 covers per country), `generate.covers.wellness_defer_days = 28`, `generate.covers.wellness_min_age = 50` (was 65).
+- **Check** (GR `-p 2700`, AL `-p 4900`, `-s 2026 -cs 5 -r 20261120`): patients per cover Greece 7.0 and Albania 11.7 (monthly with age 65: 4.8 and 8.8; every two weeks: 3.0 and 6.0). Referred 75% (GR) and 79% (AL). Python tests pass, no Java change since the deferral.

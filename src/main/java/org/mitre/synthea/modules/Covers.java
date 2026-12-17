@@ -182,6 +182,8 @@ public final class Covers {
     final List<Cover> all = new ArrayList<>();
     /** The youngest age at which the routine wellness visit takes place at a cover. */
     final int wellnessMinAge = Config.getAsInteger("generate.covers.wellness_min_age", 65);
+    final long wellnessDeferMillis = TimeUnit.DAYS.toMillis(
+        Config.getAsInteger("generate.covers.wellness_defer_days", 0));
     /** The visit steps that can take place at a cover: module name, then step names. */
     final Map<String, Set<String>> visits = new HashMap<>();
     /** The codes of the procedures that need a laboratory or equipment (spirometry, scans). */
@@ -575,6 +577,37 @@ public final class Covers {
       }
     }
     return false;
+  }
+
+  /**
+   * Whether the routine wellness visit of a person waits for the next cover of their settlement.
+   * It does when the person is old enough for a wellness visit at a cover, lives in a settlement
+   * with covers, no cover of it falls in this step and one falls within
+   * {@code generate.covers.wellness_defer_days} after the step. The visit stays due, so it is
+   * created in the first step with a cover. Other visits are never delayed.
+   *
+   * @param person the person
+   * @param time the time of the step
+   * @return true if the wellness visit is not created in this step
+   */
+  public static boolean defersWellness(Person person, long time) {
+    if (!enabled() || person.attributes.get(WINDOW_TO) == null || active(person)) {
+      return false;
+    }
+    Schedule s = schedule();
+    Object city = person.attributes.get(Person.CITY);
+    if (s.wellnessDeferMillis <= 0 || city == null || person.ageInYears(time) < s.wellnessMinAge) {
+      return false;
+    }
+    NavigableMap<Long, Cover> covers = s.byVillage.get(city);
+    if (covers == null) {
+      return false;
+    }
+    long to = (Long) person.attributes.get(WINDOW_TO);
+    if (!covers.subMap(time, true, to, false).isEmpty()) {
+      return false;
+    }
+    return !covers.subMap(to, true, to + s.wellnessDeferMillis, false).isEmpty();
   }
 
   /**

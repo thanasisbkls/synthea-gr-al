@@ -39,7 +39,7 @@ class CoversDataTest(unittest.TestCase):
                 self.assertEqual(float(zips[s["VILLAGE"]]["LON"]), float(s["LON"]))
                 self.assertEqual(int(demo[s["VILLAGE"]]["TOT_POP"]), int(s["POPULATION"]))
 
-    def test_every_site_is_visited_every_week_in_the_years_2025_and_2026(self):
+    def test_every_site_is_visited_every_four_weeks_in_the_years_2025_and_2026(self):
         for cc in ("gr", "al"):
             sites, schedule, providers, demo, zips = self.check(cc)
             by_site = defaultdict(list)
@@ -48,10 +48,10 @@ class CoversDataTest(unittest.TestCase):
             self.assertEqual({s["VILLAGE"] for s in sites}, set(by_site))
             for village, days in by_site.items():
                 days.sort()
-                self.assertTrue(datetime.date(2025, 1, 1) <= days[0] <= datetime.date(2025, 1, 7))
-                self.assertTrue(datetime.date(2026, 12, 25) <= days[-1] <= datetime.date(2026, 12, 31))
+                self.assertTrue(datetime.date(2025, 1, 1) <= days[0] <= datetime.date(2025, 1, 28))
+                self.assertTrue(datetime.date(2026, 12, 4) <= days[-1] <= datetime.date(2026, 12, 31))
                 self.assertEqual(1, len({d.weekday() for d in days}), village)
-                self.assertEqual({7}, {(b - a).days for a, b in zip(days, days[1:])}, village)
+                self.assertEqual({28}, {(b - a).days for a, b in zip(days, days[1:])}, village)
 
     def test_routes_visit_two_or_three_villages_in_a_day_without_overlap(self):
         for cc in ("gr", "al"):

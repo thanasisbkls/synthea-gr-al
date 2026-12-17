@@ -52,6 +52,35 @@ public class LocationTest {
   }
 
   @Test
+  public void testOversample() throws Exception {
+    java.io.File file = java.io.File.createTempFile("oversample", ".csv");
+    file.deleteOnExit();
+    java.nio.file.Files.write(file.toPath(),
+        ("VILLAGE\n" + testTown + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    int before = countTown(new Location(testState, null), new Person(7));
+    Config.set("generate.geography.oversample_file", file.getPath());
+    Config.set("generate.geography.oversample_factor", "1000");
+    try {
+      int after = countTown(new Location(testState, null), new Person(7));
+      Assert.assertTrue(after > before + 100);
+    } finally {
+      Config.set("generate.geography.oversample_file", "");
+      Config.set("generate.geography.oversample_factor", "1");
+    }
+    Assert.assertEquals(before, countTown(new Location(testState, null), new Person(7)));
+  }
+
+  private int countTown(Location loc, Person person) {
+    int n = 0;
+    for (int i = 0; i < 2000; i++) {
+      if (loc.randomCityName(person).equals(testTown)) {
+        n++;
+      }
+    }
+    return n;
+  }
+
+  @Test
   public void testLocation() {
     Assert.assertTrue(location.getPopulation(testTown) > 0);
     List<String> zipcodes = location.getZipCodes(testTown);

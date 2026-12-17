@@ -156,7 +156,8 @@ public final class EncounterModule extends Module {
 
     // add a wellness encounter if this is the right time
     if (person.record.timeSinceLastWellnessEncounter(time)
-        >= recommendedTimeBetweenWellnessVisits(person, time)) {
+        >= recommendedTimeBetweenWellnessVisits(person, time)
+        && !Covers.defersWellness(person, time)) {
       Code code = getWellnessVisitCode(person, time);
       // the visit may take place at a cover of the person's settlement
       Covers.plan(person, time, "Encounter Module", WELLNESS_VISIT, EncounterType.WELLNESS);

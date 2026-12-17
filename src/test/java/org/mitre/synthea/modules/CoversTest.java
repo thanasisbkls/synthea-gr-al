@@ -68,6 +68,7 @@ public class CoversTest {
     Config.set(Covers.HOSPITAL_PROCEDURES_FILE, "");
     Config.set("generate.covers.skip_submodules", "");
     Config.set("generate.covers.country", "");
+    Config.set("generate.covers.wellness_defer_days", "0");
     Covers.reset();
   }
 
@@ -592,5 +593,48 @@ public class CoversTest {
     Config.set(Covers.SCHEDULE_FILE, "");
     assertFalse("nothing is held when covers are off",
         Covers.hospitalProcedure(java.util.Arrays.asList(spirometry)));
+  }
+
+  @Test
+  public void wellnessWaitsForTheNextCoverOnlyInsideTheDeferralWindow() throws Exception {
+    Provider unit = Provider.getProviderList().get(0);
+    writeCovers(unit, 2);
+    File sites = tempFolder.newFile();
+    Files.write(sites.toPath(), ("VILLAGE,AREA,MUNICIPALITY,EXAMLOCATION,LAT,LON,POPULATION,"
+        + "FACILITY\n" + town + ",Area,Municipality,Centre of " + town + ",42.5,-71.2,1,"
+        + unit.id + "\n").getBytes(StandardCharsets.UTF_8));
+    File schedule = tempFolder.newFile();
+    LocalDate day = java.time.Instant.ofEpochMilli(NOW).atZone(ZoneOffset.UTC).toLocalDate()
+        .minusDays(100);
+    Files.write(schedule.toPath(), ("DATE,START,END,VILLAGE,ROUTE,TEAM\n" + day + ",10:00,12:30,"
+        + town + ",R01," + unit.id + "\n").getBytes(StandardCharsets.UTF_8));
+    Config.set(Covers.SITES_FILE, sites.getPath());
+    Config.set(Covers.SCHEDULE_FILE, schedule.getPath());
+    Config.set("generate.covers.wellness_defer_days", "14");
+    Covers.reset();
+    long cover = day.atTime(10, 0).toInstant(ZoneOffset.UTC).toEpochMilli();
+    long week = TimeUnit.DAYS.toMillis(7);
+    Person old = new Person(1);
+    old.attributes.put(Person.CITY, town);
+    old.attributes.put(Person.BIRTHDATE, cover - TimeUnit.DAYS.toMillis(70 * 365L));
+    Covers.begin(old, cover - 2 * week, cover - week);
+    assertTrue("the cover is within 14 days after the step", Covers.defersWellness(old,
+        cover - 2 * week));
+    Covers.begin(old, cover - week / 2, cover + week / 2);
+    assertFalse("a cover falls in the step, so the visit is planned there",
+        Covers.defersWellness(old, cover - week / 2));
+    Covers.begin(old, cover - 5 * week, cover - 4 * week);
+    assertFalse("the cover is too far away", Covers.defersWellness(old, cover - 5 * week));
+    Person young = new Person(2);
+    young.attributes.put(Person.CITY, town);
+    young.attributes.put(Person.BIRTHDATE, cover - TimeUnit.DAYS.toMillis(30 * 365L));
+    Covers.begin(young, cover - 2 * week, cover - week);
+    assertFalse("under the age for a wellness visit at a cover",
+        Covers.defersWellness(young, cover - 2 * week));
+    Config.set("generate.covers.wellness_defer_days", "0");
+    Covers.reset();
+    Covers.begin(old, cover - 2 * week, cover - week);
+    assertFalse("no deferral when the property is 0", Covers.defersWellness(old,
+        cover - 2 * week));
   }
 }

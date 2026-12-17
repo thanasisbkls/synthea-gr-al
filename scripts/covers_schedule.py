@@ -8,7 +8,7 @@ config/<cc>/providers. They are grouped into routes of 2 to 3 neighbouring settl
 visited on the same day, one after the other: the hospital, then each site (EXAM_HOURS of exam
 each), with a drive between them of distance / DRIVE_KMH hours, kept between TRAVEL_MIN and
 TRAVEL_MAX hours (mountain roads) and rounded to a quarter of an hour. A route is held every
-week, on a weekday fixed per route. The team of a
+INTERVAL_DAYS days (four weeks), on a weekday fixed per route. The team of a
 route is HOSPITAL#n entries, doctors n of the hospital (team sizes rotate 1, 2, 3, 2), and no
 doctor is in two places at once.
 Usage: python3 scripts/covers_schedule.py gr|al
@@ -19,6 +19,7 @@ import glob
 import math
 import sys
 
+INTERVAL_DAYS = 28
 START_DATE = datetime.date(2025, 1, 1)
 END_DATE = datetime.date(2026, 12, 31)
 DAY_START = datetime.time(8, 30)
@@ -54,11 +55,11 @@ def travel_hours(km):
 
 
 def weekdays(weekday):
-    """Every date of a weekday (Monday is 0) from START_DATE to END_DATE."""
+    """Every INTERVAL_DAYS days a date of a weekday (Monday is 0) from START_DATE to END_DATE."""
     day = START_DATE + datetime.timedelta(days=(weekday - START_DATE.weekday()) % 7)
     while day <= END_DATE:
         yield day
-        day += datetime.timedelta(days=7)
+        day += datetime.timedelta(days=INTERVAL_DAYS)
 
 
 def build(country):
