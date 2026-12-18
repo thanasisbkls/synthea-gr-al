@@ -6,15 +6,18 @@ import java.math.BigDecimal;
 
 import org.mitre.synthea.helpers.Config;
 import org.mitre.synthea.modules.Covers;
+import org.mitre.synthea.world.agents.Clinician;
 import org.mitre.synthea.world.agents.Person;
 import org.mitre.synthea.world.concepts.HealthRecord;
 import org.mitre.synthea.world.concepts.HealthRecord.Medication;
 
 /**
  * Fields that Synthea simulates but does not export: the father's first name and the dosage of a
- * prescription, and the cover of an encounter when covers are on. They are written only when {@code exporter.extra_fields} is true (default false,
- * so the standard output is unchanged). The CSV exporter appends them as the last column of
- * patients.csv and medications.csv and the text exporter adds a line to each record.
+ * prescription, the doctor's father's name and the country of providers.csv, and the cover of an
+ * encounter when covers are on. They are written only when {@code exporter.extra_fields} is true
+ * (default false, so the standard output is unchanged). The CSV exporter appends them as the last
+ * columns of patients.csv, medications.csv and providers.csv and the text exporter adds a line to
+ * each record.
  */
 public final class ExtraFields {
   /** Property that turns the extra fields on. */
@@ -42,6 +45,9 @@ public final class ExtraFields {
     }
     if (CSVConstants.PATIENT_KEY.equals(resourceKey)) {
       return ",FATHERS_NAME";
+    }
+    if (CSVConstants.PROVIDER_KEY.equals(resourceKey)) {
+      return ",FATHERS_NAME,COUNTRY";
     }
     if (CSVConstants.MEDICATION_KEY.equals(resourceKey)) {
       return ",DOSAGE";
@@ -74,6 +80,24 @@ public final class ExtraFields {
       return "";
     }
     return name.toString().split(" ", 2)[0];
+  }
+
+  /**
+   * The first name of the clinician's father.
+   * @param clinician the clinician
+   * @return the first name, or an empty string if none is stored
+   */
+  public static String fatherFirstName(Clinician clinician) {
+    Object name = clinician.attributes.get(Clinician.NAME_FATHER);
+    return name == null ? "" : name.toString().split(" ", 2)[0];
+  }
+
+  /**
+   * The country of the data set, from {@code generate.covers.country}.
+   * @return the country code, or an empty string if the property is not set
+   */
+  public static String country() {
+    return Config.get("generate.covers.country", "");
   }
 
   /**

@@ -20,6 +20,7 @@ import org.junit.rules.TemporaryFolder;
 import org.mitre.synthea.TestHelper;
 import org.mitre.synthea.engine.Generator;
 import org.mitre.synthea.helpers.Config;
+import org.mitre.synthea.world.agents.Clinician;
 import org.mitre.synthea.world.agents.PayerManager;
 import org.mitre.synthea.world.agents.Person;
 import org.mitre.synthea.world.concepts.HealthRecord;
@@ -97,6 +98,14 @@ public class ExtraFieldsTest {
   }
 
   @Test
+  public void doctorFatherFirstName() {
+    Clinician clinician = new Clinician(1L, new Person(1L), 1L, null);
+    assertEquals("", ExtraFields.fatherFirstName(clinician));
+    clinician.attributes.put(Clinician.NAME_FATHER, "Γιώργος Παπαδόπουλος");
+    assertEquals("Γιώργος", ExtraFields.fatherFirstName(clinician));
+  }
+
+  @Test
   public void headersOnlyWhenEnabled() {
     Config.set(ExtraFields.PROPERTY, "false");
     assertEquals("", ExtraFields.csvHeader(CSVConstants.PATIENT_KEY));
@@ -104,6 +113,7 @@ public class ExtraFieldsTest {
     Config.set(ExtraFields.PROPERTY, "true");
     assertEquals(",FATHERS_NAME", ExtraFields.csvHeader(CSVConstants.PATIENT_KEY));
     assertEquals(",DOSAGE", ExtraFields.csvHeader(CSVConstants.MEDICATION_KEY));
+    assertEquals(",FATHERS_NAME,COUNTRY", ExtraFields.csvHeader(CSVConstants.PROVIDER_KEY));
     assertEquals(",DISCHARGE", ExtraFields.csvHeader(CSVConstants.ENCOUNTER_KEY));
   }
 

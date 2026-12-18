@@ -1067,6 +1067,10 @@ public class CSVExporter {
     s.append(provider.getEncounterCount()).append(',');
     s.append(provider.getProcedureCount()).append(',');
     s.append(clean(provider.npi));
+    if (ExtraFields.enabled()) {
+      s.append(',').append(clean(ExtraFields.fatherFirstName(provider)));
+      s.append(',').append(clean(ExtraFields.country()));
+    }
 
     s.append(NEWLINE);
 

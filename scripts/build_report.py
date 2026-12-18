@@ -405,7 +405,8 @@ JAVA_CHANGES = [
      "yearly death risk by age band from lifecycle.death_risk_file"],
     ["modules/LifecycleModule", "startSmoking, smokerProbability (new), optionalDouble (new)",
      "smoking start chance by sex from lifecycle.smoking.start_probability.*"],
-    ["world/agents/Provider", "generateClinician", "clinician surname by gender"],
+    ["world/agents/Provider", "generateClinician", "clinician surname by gender, father's name and home address"],
+    ["world/agents/Clinician", "NAME_FATHER", "father's name of the doctor"],
     ["modules/Immunizations", "loadImmunizationSchedule", "schedule file from generate.immunization.schedule.default_file, a path or a resource"],
     ["modules/covid/C19VaccinationConfig (new)", "get, load, validate, eligible, firstPossibleShotTime, lateAdoptionStartTime, selectVaccine",
      "reads and checks the country COVID file"],
@@ -443,7 +444,7 @@ JAVA_CHANGES = [
     ["export/CSVExporter", "exportCovers, exportEncounter, export", "covers.csv (with the COUNTRY and REMARKS columns), the COVER, COVER_NOTE, FURTHER_EVALUATION and FURTHER_EVALUATION_NOTE columns, the counts per cover"],
     ["export/CSVFileManager", "header and writer for the extra columns", "extra columns behind exporter.extra_fields"],
     ["export/Exporter", "export", "writes covers.csv after the payers"],
-    ["export/ExtraFields (new)", "csvHeader, fatherFirstName, dosage, discharge, enabled", "father's name, dosage, discharge and the cover columns"],
+    ["export/ExtraFields (new)", "csvHeader, fatherFirstName, country, dosage, discharge, enabled", "father's name (patients and doctors), country of the doctors, dosage, discharge and the cover columns"],
     ["export/TextExporter", "export, encounterReport, medication", "father's name, dosage and the cover description in the text files"],
 ]
 

@@ -39,6 +39,8 @@ public class Clinician implements Serializable, QuadTreeElement {
   public static final String NAME_SUFFIX = "name_suffix";
   /** Key for name attribute. */
   public static final String NAME = "name";
+  /** Represents the father's name of the clinician. */
+  public static final String NAME_FATHER = "name_father";
   /** Key for first language attribute. */
   public static final String FIRST_LANGUAGE = "first_language";
   /** Key for gender attribute. */

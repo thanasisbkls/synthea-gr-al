@@ -974,3 +974,6 @@ Found by reading both outputs (Greece 3,310 exams, Albania 2,060). Status is upd
 ## Monthly covers and wellness age 50 (user request, 2026-12-17)
 - **Change:** `INTERVAL_DAYS = 28` in `scripts/covers_schedule.py` (396 covers per country), `generate.covers.wellness_defer_days = 28`, `generate.covers.wellness_min_age = 50` (was 65).
 - **Check** (GR `-p 2700`, AL `-p 4900`, `-s 2026 -cs 5 -r 20261120`): patients per cover Greece 7.0 and Albania 11.7 (monthly with age 65: 4.8 and 8.8; every two weeks: 3.0 and 6.0). Referred 75% (GR) and 79% (AL). Python tests pass, no Java change since the deferral.
+
+## Doctors: father's name, address and country (user request, 2026-12-18)
+- **Change:** `providers.csv` gets `FATHERS_NAME` and `COUNTRY` (`exporter.extra_fields`, `generate.covers.country`). The doctor `ADDRESS` is a street address drawn like a patient's (it was empty). `Provider.generateClinician` draws them last, so the other doctor fields do not change. Test: `ExtraFieldsTest`.

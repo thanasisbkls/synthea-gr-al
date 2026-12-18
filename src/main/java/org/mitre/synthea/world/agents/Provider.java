@@ -728,6 +728,12 @@ public class Provider implements QuadTreeElement, Serializable {
       String ssn = "999-" + ((doc.randInt(99 - 10 + 1) + 10)) + "-"
           + ((doc.randInt(9999 - 1000 + 1) + 1000));
       clinician.attributes.put(Person.IDENTIFIER_SSN, ssn);
+      // Drawn after everything else, so the names and the identifiers above do not change.
+      String fatherFirstName = Names.fakeFirstName("M", language, doc);
+      clinician.attributes.put(Clinician.NAME_FATHER, fatherFirstName + " " + lastName);
+      boolean hasStreetAddress2 = doc.rand() < 0.5;
+      clinician.attributes.put(Person.ADDRESS,
+          Names.fakeAddress(hasStreetAddress2, language, doc));
     } catch (Throwable e) {
       e.printStackTrace();
       throw e;
